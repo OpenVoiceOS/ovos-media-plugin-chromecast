@@ -28,7 +28,7 @@ The device sends a media status on each change. `MediaStatusListener` receives i
 
 The plugin never sends playback state on the message bus. It calls `self.report(...)` or `self.report_track_end(...)` from `ovos-plugin-manager`. The ovos-media page [Backend events](https://github.com/OpenVoiceOS/ovos-media/blob/dev/docs/backend-events.md) tells what the daemon does with each event.
 
-The backend ignores every status until `play()` sets `is_playing`, and every status from a device with another name. The video backend ignores audio content, and the audio backend ignores video content.
+The backend ignores every status until `play()` sets `is_playing`. For a start, a pause, a resume, a stop and an end, it also ignores a status from a device with another name. An error has no such check: an error status from another Chromecast is reported too, and when it has no `content_id` the report names the loaded track. Only a start checks the content type: the video backend ignores an audio start, and the audio backend ignores a video start.
 
 ## Reference
 
