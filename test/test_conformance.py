@@ -1,0 +1,149 @@
+"""MediaBackend v2 conformance of the Chromecast backends (ovoscope harness).
+
+The fake device is the MagicMock of the other tests. Its media controller
+feeds the real ``MediaStatusListener`` the status updates that a Chromecast
+sends for each command.
+"""
+import queue
+import threading
+from types import SimpleNamespace
+from unittest.mock import MagicMock
+
+import pytest
+from ovoscope.media_backend import MediaBackendConformanceHarness
+
+from ovos_media_plugin_chromecast.ccast import CastListener, MediaStatusListener
+from ovos_media_plugin_chromecast.media import (
+    ChromecastOCPAudioService,
+    ChromecastOCPVideoService,
+)
+
+DEVICE = "Living Room TV"
+
+
+class _FakeCast:
+    """A MagicMock cast whose media controller reports to a status listener.
+
+    Statuses reach the listener in order on one worker thread, as on the
+    pychromecast socket thread. ``play_media`` returns at once, because
+    pychromecast sends LOAD with no wait. ``stop``, ``pause`` and ``play``
+    return after their status, because pychromecast waits for the response.
+    """
+
+    def __init__(self, content_type):
+        self.content_type = content_type
+        self.listener = MediaStatusListener(DEVICE, None)
+        self.uri = None
+        self.session_id = 0
+        self.fail_next = False
+        self.queue = queue.Queue()
+        self.cast = MagicMock()
+        mc = self.cast.media_controller
+        mc.is_playing = False
+        mc.is_paused = False
+        mc.play_media.side_effect = self._play_media
+        mc.stop.side_effect = lambda: self._command("IDLE", idle_reason="CANCELLED")
+        mc.pause.side_effect = lambda: self._command("PAUSED")
+        mc.play.side_effect = lambda: self._command("PLAYING")
+        threading.Thread(target=self._deliver, daemon=True).start()
+
+    def _deliver(self):
+        while True:
+            job = self.queue.get()
+            try:
+                job()
+            finally:
+                self.queue.task_done()
+
+    def _status(self, player_state, uri, session_id, idle_reason):
+        mc = self.cast.media_controller
+        mc.is_playing = player_state in ("PLAYING", "BUFFERING")
+        mc.is_paused = player_state == "PAUSED"
+        self.listener.new_media_status(SimpleNamespace(
+            player_state=player_state, content_id=uri,
+            media_session_id=session_id, content_type=self.content_type,
+            duration=120.0, images=[], idle_reason=idle_reason))
+
+    def send(self, player_state, uri=None, session_id=None, idle_reason=None):
+        """Queue one status. ``uri`` and ``session_id`` default to the current track."""
+        args = (player_state, uri or self.uri,
+                self.session_id if session_id is None else session_id, idle_reason)
+        self.queue.put(lambda: self._status(*args))
+
+    def _command(self, player_state, idle_reason=None):
+        self.send(player_state, idle_reason=idle_reason)
+        self.queue.join()
+
+    def _play_media(self, uri, mime, **kwargs):
+        if self.fail_next:
+            self.fail_next = False
+            self.queue.put(lambda: self.listener.load_media_failed(self.session_id + 1, 104))
+            return
+        mc = self.cast.media_controller
+        if mc.is_playing or mc.is_paused:
+            # the device keeps the last content_id until the new status
+            self.send("IDLE", uri=uri, idle_reason="INTERRUPTED")
+        self.uri = uri
+        self.session_id += 1
+        self.send("BUFFERING")
+        self.send("PLAYING")
+
+
+class _ChromecastHarness(MediaBackendConformanceHarness):
+    backend_class = None
+    content_type = None
+    uri_a = "http://example.com/a.mp3"
+    uri_b = "http://example.com/b.mp3"
+    SUPPORTS_FAILED_START = True
+    SUPPORTS_LATE_EVENT = True  # the IDLE of the old track can follow the PLAYING of the new one
+    CHECK_FAILED_START_ORDER = True
+    CHECK_RESUME_NO_TRACK_START = True
+
+    def make_backend(self):
+        self.device = _FakeCast(self.content_type)
+        CastListener.found_devices[DEVICE] = self.device.cast
+        self.addCleanup(CastListener.found_devices.clear)
+        return self.backend_class({"identifier": DEVICE}, bus=MagicMock())
+
+    def finish_track(self):
+        self.device.send("IDLE", idle_reason="FINISHED")
+
+    def fail_track(self):
+        self.device.send("IDLE", idle_reason="ERROR")
+
+    def fail_next_start(self):
+        self.device.fail_next = True
+
+    def late_event_from(self, uri):
+        # A real late IDLE carries the last content_id (the new track) and
+        # the session id of the old track. The listener reads no session id.
+        self.device.send("IDLE", session_id=self.device.session_id - 1,
+                         idle_reason="FINISHED")
+
+    def settle(self):
+        self.device.queue.join()
+
+    @pytest.mark.xfail(strict=True, reason="OpenVoiceOS/ovoscope#242: the stop test rejects "
+                                           "an end event that names the first track")
+    def test_stop_during_track_switch_reports_only_stopped(self):
+        super().test_stop_during_track_switch_reports_only_stopped()
+
+    @pytest.mark.xfail(strict=True, reason="OpenVoiceOS/ovos-media-plugin-chromecast#55: "
+                                           "a late IDLE of the old track is reported with the new uri")
+    def test_late_event_carries_earlier_uri(self):
+        super().test_late_event_carries_earlier_uri()
+
+
+_ChromecastHarness.__test__ = False  # __init_subclass__ sets it on every subclass
+
+
+class TestChromecastAudioConformance(_ChromecastHarness):
+    backend_class = ChromecastOCPAudioService
+    content_type = "audio/mpeg"
+
+
+class TestChromecastVideoConformance(_ChromecastHarness):
+    backend_class = ChromecastOCPVideoService
+    content_type = "video/mp4"
+    uri_a = "http://example.com/a.mp4"
+    uri_b = "http://example.com/b.mp4"

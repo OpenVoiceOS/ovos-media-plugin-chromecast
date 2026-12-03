@@ -53,5 +53,7 @@ The plugin decodes no media. It sends the URL to the Chromecast with `media_cont
 
 The tests in `test/` put fake `pychromecast` and `zeroconf` modules in `sys.modules` (`test/conftest.py`). They feed media status objects to `MediaStatusListener` by hand and check the events. No test finds or plays on a real Chromecast.
 
+`test/test_conformance.py` runs the [MediaBackend conformance harness](https://github.com/OpenVoiceOS/ovoscope/blob/dev/docs/media-backend-conformance.md) of ovoscope against the audio and the video backend.
+
 ---
 [Home](index.md) · [Configuration →](configuration.md)
