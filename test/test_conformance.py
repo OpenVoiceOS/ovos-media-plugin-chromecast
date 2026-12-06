@@ -11,6 +11,8 @@ from unittest.mock import MagicMock
 
 import pytest
 from ovoscope.media_backend import MediaBackendConformanceHarness
+from ovos_plugin_manager.templates.media import PlaybackEvent
+from ovos_utils.log import LOG
 
 from ovos_media_plugin_chromecast.ccast import CastListener, MediaStatusListener
 from ovos_media_plugin_chromecast.media import (
@@ -38,6 +40,10 @@ class _FakeCast:
         self.fail_next = False
         self.queue = queue.Queue()
         self.hold_next_load = False
+        self.hold_after_idle = False  # let the IDLE of the next load-over through, hold the rest
+        self.held = threading.Event()  # set when the worker holds the statuses after that IDLE
+        self.closed = False
+        self.lock = threading.Lock()
         self.released = threading.Event()
         self.released.set()
         self.cast = MagicMock()
@@ -55,11 +61,21 @@ class _FakeCast:
             self.released.wait()
             try:
                 job()
+            except Exception:
+                LOG.exception("status callback failed")
             finally:
                 self.queue.task_done()
 
+    def _hold(self):
+        with self.lock:
+            if not self.closed:
+                self.released.clear()
+                self.held.set()
+
     def close(self):
-        self.released.set()
+        with self.lock:
+            self.closed = True
+            self.released.set()
         self.queue.put(None)
 
     def _status(self, player_state, uri, session_id, idle_reason):
@@ -98,6 +114,9 @@ class _FakeCast:
                 self.released.clear()
             # the old session ends with its own content_id
             self.send("IDLE", idle_reason="INTERRUPTED")
+            if self.hold_after_idle:
+                self.hold_after_idle = False
+                self.queue.put(self._hold)
         self.uri = uri
         self.session_id += 1
         self.send("BUFFERING")
@@ -144,6 +163,44 @@ class _ChromecastHarness(MediaBackendConformanceHarness):
     def test_stop_during_track_switch_reports_only_stopped(self):
         self.device.hold_next_load = True
         super().test_stop_during_track_switch_reports_only_stopped()
+
+    @pytest.mark.xfail(strict=True, reason="OpenVoiceOS/ovos-media-plugin-chromecast#66: "
+                                           "stop() while paused sends no stop command")
+    def test_stop_while_paused_reports_stopped(self):
+        self.start(self.uri_a)
+        self.backend.pause()
+        self.settle()
+        mark = self.recorder.mark()
+        self.backend.stop()
+        self.settle()
+        self.assertTrue(self.device.cast.media_controller.stop.called,
+                        "stop() while paused did not send the stop command")
+        events = self.recorder.since(mark)
+        self.assertEqual([(e, d.get("uri")) for e, d in events],
+                         [(PlaybackEvent.STOPPED, self.uri_a)],
+                         f"after stop(): {self._describe(events)}")
+
+    @pytest.mark.xfail(strict=True, reason="OpenVoiceOS/ovos-media-plugin-chromecast#67: "
+                                           "stop() between the IDLE of the old track and the "
+                                           "BUFFERING of the next sends no stop command")
+    def test_stop_between_idle_and_buffering_reports_stopped(self):
+        self.start(self.uri_a)
+        self.device.hold_after_idle = True
+        self.assertTrue(self.backend.load_track(self.uri_b))
+        self.backend.play()
+        # the IDLE is delivered; BUFFERING and PLAYING are held
+        self.assertTrue(self.device.held.wait(self.event_timeout), "the load-over was not held")
+        mark = self.recorder.mark()
+        self.backend.stop()
+        self.settle()  # delivers BUFFERING and PLAYING
+        self.assertTrue(self.device.cast.media_controller.stop.called,
+                        "stop() between IDLE and BUFFERING did not send the stop command")
+        events = self.recorder.since(mark)
+        names = [e for e, _ in events]
+        if PlaybackEvent.TRACK_START in names:
+            self.assertIn(PlaybackEvent.STOPPED,
+                          names[names.index(PlaybackEvent.TRACK_START):],
+                          f"after stop(): {self._describe(events)}")
 
     @pytest.mark.xfail(strict=True, reason="OpenVoiceOS/ovos-media-plugin-chromecast#55: "
                                            "a late IDLE of the old track is reported with the new uri")
