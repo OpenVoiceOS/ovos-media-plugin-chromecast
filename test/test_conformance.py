@@ -37,6 +37,9 @@ class _FakeCast:
         self.session_id = 0
         self.fail_next = False
         self.queue = queue.Queue()
+        self.hold_next_load = False
+        self.released = threading.Event()
+        self.released.set()
         self.cast = MagicMock()
         mc = self.cast.media_controller
         mc.is_playing = False
@@ -48,12 +51,16 @@ class _FakeCast:
         threading.Thread(target=self._deliver, daemon=True).start()
 
     def _deliver(self):
-        while True:
-            job = self.queue.get()
+        while (job := self.queue.get()) is not None:
+            self.released.wait()
             try:
                 job()
             finally:
                 self.queue.task_done()
+
+    def close(self):
+        self.released.set()
+        self.queue.put(None)
 
     def _status(self, player_state, uri, session_id, idle_reason):
         mc = self.cast.media_controller
@@ -72,6 +79,10 @@ class _FakeCast:
 
     def _command(self, player_state, idle_reason=None):
         self.send(player_state, idle_reason=idle_reason)
+        self.drain()
+
+    def drain(self):
+        self.released.set()
         self.queue.join()
 
     def _play_media(self, uri, mime, **kwargs):
@@ -81,8 +92,12 @@ class _FakeCast:
             return
         mc = self.cast.media_controller
         if mc.is_playing or mc.is_paused:
-            # the device keeps the last content_id until the new status
-            self.send("IDLE", uri=uri, idle_reason="INTERRUPTED")
+            if self.hold_next_load:
+                # the statuses of this load come after the next command
+                self.hold_next_load = False
+                self.released.clear()
+            # the old session ends with its own content_id
+            self.send("IDLE", idle_reason="INTERRUPTED")
         self.uri = uri
         self.session_id += 1
         self.send("BUFFERING")
@@ -101,6 +116,7 @@ class _ChromecastHarness(MediaBackendConformanceHarness):
 
     def make_backend(self):
         self.device = _FakeCast(self.content_type)
+        self.addCleanup(self.device.close)
         CastListener.found_devices[DEVICE] = self.device.cast
         self.addCleanup(CastListener.found_devices.clear)
         return self.backend_class({"identifier": DEVICE}, bus=MagicMock())
@@ -121,11 +137,12 @@ class _ChromecastHarness(MediaBackendConformanceHarness):
                          idle_reason="FINISHED")
 
     def settle(self):
-        self.device.queue.join()
+        self.device.drain()
 
     @pytest.mark.xfail(strict=True, reason="OpenVoiceOS/ovoscope#242: the stop test rejects "
                                            "an end event that names the first track")
     def test_stop_during_track_switch_reports_only_stopped(self):
+        self.device.hold_next_load = True
         super().test_stop_during_track_switch_reports_only_stopped()
 
     @pytest.mark.xfail(strict=True, reason="OpenVoiceOS/ovos-media-plugin-chromecast#55: "
