@@ -81,9 +81,6 @@ class TestChromecastEventReporting(unittest.TestCase):
         uri = "http://example.com/track.mp3"
         service.load_track(uri)
         service.is_playing = True
-        # cast.media_controller.is_playing must be truthy for _stop() to
-        # actually issue the pychromecast stop() call
-        service.cast.media_controller.is_playing = True
         return service, reporter, bus, uri
 
     def test_stop_is_renamed_to_underscore_stop(self):
@@ -193,6 +190,62 @@ class TestChromecastEventReporting(unittest.TestCase):
         ])
         error_data = dict(reporter.calls[events.index(PlaybackEvent.ERROR)][1])
         self.assertIsInstance(error_data.get("error"), str)
+
+
+class TestChromecastStopFromPluginState(unittest.TestCase):
+    """``_stop`` decides from the track of the plugin, not from the player state."""
+
+    def setUp(self):
+        CastListener.found_devices[_IDENTIFIER] = MagicMock()
+        self.service = ChromecastOCPAudioService(_CFG, bus=MagicMock())
+        self.reporter = _Recorder()
+        self.service.bind_event_reporter(self.reporter)
+        self.uri = "http://example.com/track.mp3"
+        self.service.load_track(self.uri)
+        self.stop_command = self.service.cast.media_controller.stop
+
+    def tearDown(self):
+        CastListener.found_devices.clear()
+
+    def test_stop_with_nothing_played_sends_nothing(self):
+        self.assertFalse(self.service.is_playing)
+        self.assertFalse(self.service._stop())
+        self.stop_command.assert_not_called()
+        self.assertEqual(self.reporter.calls, [])
+
+    def test_stop_after_natural_end_sends_nothing(self):
+        self.service.is_playing = True
+        self.service.on_track_end({"name": _IDENTIFIER, "uri": self.uri})
+        self.assertEqual([e for e, _ in self.reporter.calls], [PlaybackEvent.END_OF_MEDIA])
+
+        self.service.stop()
+
+        self.stop_command.assert_not_called()
+        self.assertFalse(self.service._stop_requested)
+        self.assertEqual([e for e, _ in self.reporter.calls], [PlaybackEvent.END_OF_MEDIA])
+
+    def test_second_stop_sends_nothing_and_reports_one_stopped(self):
+        self.service.is_playing = True
+
+        self.service.stop()
+        self.service.on_track_stopped({"name": _IDENTIFIER, "uri": self.uri})
+        self.service.stop()
+
+        self.stop_command.assert_called_once_with()
+        self.assertEqual([(e, d["uri"]) for e, d in self.reporter.calls],
+                         [(PlaybackEvent.STOPPED, self.uri)])
+        self.assertFalse(self.service._stop_requested)
+
+    def test_stop_before_the_device_has_a_media_session_sends_nothing(self):
+        """pychromecast 14 raises RequestFailed for a stop with no session,
+        and 13 sends nothing."""
+        self.service.is_playing = True
+        self.service.cast.media_controller.status.media_session_id = None
+
+        self.assertFalse(self.service.stop())
+
+        self.stop_command.assert_not_called()
+        self.assertFalse(self.service._stop_requested)
 
 
 if __name__ == "__main__":

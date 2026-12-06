@@ -8,8 +8,6 @@ import ast
 from importlib.metadata import files, version
 from pathlib import Path
 
-import pytest
-
 PLUGIN = Path(__file__).parent.parent / "ovos_media_plugin_chromecast" / "media.py"
 
 
@@ -54,9 +52,16 @@ def plugin_reads():
     return controller, status
 
 
-@pytest.mark.xfail(int(version("PyChromecast").split(".")[0]) >= 14, strict=True,
-                   reason="OpenVoiceOS/ovos-media-plugin-chromecast#70: pychromecast 14 "
-                          "has no MediaController.is_playing and is_paused")
+def test_plugin_reads_the_media_controller_directly():
+    """A read through a local name hides an attribute from the test below."""
+    tree = ast.parse(PLUGIN.read_text())
+    dereferenced = {id(n.value) for n in ast.walk(tree) if isinstance(n, ast.Attribute)}
+    bare = [n.lineno for n in ast.walk(tree)
+            if isinstance(n, ast.Attribute) and n.attr in ("media_controller", "status")
+            and "media_controller" in chain(n) and id(n) not in dereferenced]
+    assert bare == [], f"media.py lines {bare}: media_controller or its status is not read directly"
+
+
 def test_plugin_reads_only_attributes_of_the_installed_pychromecast():
     source = next(f for f in files("PyChromecast")
                   if f.parts[-2:] == ("controllers", "media.py")).locate()
