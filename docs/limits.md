@@ -3,7 +3,7 @@
 covers: the known limits of the chromecast plugin, each with its open issue or its code line
 source: ovos_media_plugin_chromecast/media.py, ovos_media_plugin_chromecast/ccast.py, ovos_media_plugin_chromecast/audio.py, gh issue list -R OpenVoiceOS/ovos-media-plugin-chromecast
 generated: no
-verify: f=ovos_media_plugin_chromecast/media.py; grep -q 'MediaStatusListener.track_changed_callback = self.on_track_start' $f && grep -q 'self.found_devices.get(cast_info.friendly_name)' ovos_media_plugin_chromecast/ccast.py && grep -q 'self.cast.volume_down()' $f && grep -q 'self.cast.media_controller.is_playing:' $f && grep -q 'CastListener.stop_discovery()' $f
+verify: f=ovos_media_plugin_chromecast/media.py; grep -q 'MediaStatusListener.track_changed_callback = self.on_track_start' $f && grep -q 'self.found_devices.get(cast_info.friendly_name)' ovos_media_plugin_chromecast/ccast.py && grep -q 'self.cast.volume_down()' $f && sed -n '/def _stop/,/def pause/p' $f | grep -q 'self.cast.media_controller.is_playing:' && grep -q 'CastListener.stop_discovery()' $f
 see: index.md
 -->
 
