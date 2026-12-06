@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.0.0a4](https://github.com/OpenVoiceOS/ovos-media-plugin-chromecast/tree/1.0.0a4) (2026-12-06)
+
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-media-plugin-chromecast/compare/1.0.0a3...1.0.0a4)
+
+**Merged pull requests:**
+
+- test: strict xfails for three stop defects of the chromecast backend [\#69](https://github.com/OpenVoiceOS/ovos-media-plugin-chromecast/pull/69) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [1.0.0a3](https://github.com/OpenVoiceOS/ovos-media-plugin-chromecast/tree/1.0.0a3) (2026-12-06)
 
 [Full Changelog](https://github.com/OpenVoiceOS/ovos-media-plugin-chromecast/compare/1.0.0a2...1.0.0a3)
