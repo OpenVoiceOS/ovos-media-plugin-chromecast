@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.0.1a1](https://github.com/OpenVoiceOS/ovos-media-plugin-chromecast/tree/1.0.1a1) (2026-12-06)
+
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-media-plugin-chromecast/compare/1.0.0a4...1.0.1a1)
+
+**Merged pull requests:**
+
+- fix: stop a paused track or a track switch, and read the state that pychromecast 14 has [\#72](https://github.com/OpenVoiceOS/ovos-media-plugin-chromecast/pull/72) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [1.0.0a4](https://github.com/OpenVoiceOS/ovos-media-plugin-chromecast/tree/1.0.0a4) (2026-12-06)
 
 [Full Changelog](https://github.com/OpenVoiceOS/ovos-media-plugin-chromecast/compare/1.0.0a3...1.0.0a4)
