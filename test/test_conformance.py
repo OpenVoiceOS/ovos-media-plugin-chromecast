@@ -48,8 +48,7 @@ class _FakeCast:
         self.released.set()
         self.cast = MagicMock()
         mc = self.cast.media_controller
-        mc.is_playing = False
-        mc.is_paused = False
+        mc.status = SimpleNamespace(player_is_playing=False, player_is_paused=False)
         mc.play_media.side_effect = self._play_media
         mc.stop.side_effect = lambda: self._command("IDLE", idle_reason="CANCELLED")
         mc.pause.side_effect = lambda: self._command("PAUSED")
@@ -80,8 +79,8 @@ class _FakeCast:
 
     def _status(self, player_state, uri, session_id, idle_reason):
         mc = self.cast.media_controller
-        mc.is_playing = player_state in ("PLAYING", "BUFFERING")
-        mc.is_paused = player_state == "PAUSED"
+        mc.status.player_is_playing = player_state in ("PLAYING", "BUFFERING")
+        mc.status.player_is_paused = player_state == "PAUSED"
         self.listener.new_media_status(SimpleNamespace(
             player_state=player_state, content_id=uri,
             media_session_id=session_id, content_type=self.content_type,
@@ -107,7 +106,7 @@ class _FakeCast:
             self.queue.put(lambda: self.listener.load_media_failed(self.session_id + 1, 104))
             return
         mc = self.cast.media_controller
-        if mc.is_playing or mc.is_paused:
+        if mc.status.player_is_playing or mc.status.player_is_paused:
             if self.hold_next_load:
                 # the statuses of this load come after the next command
                 self.hold_next_load = False
@@ -164,8 +163,6 @@ class _ChromecastHarness(MediaBackendConformanceHarness):
         self.device.hold_next_load = True
         super().test_stop_during_track_switch_reports_only_stopped()
 
-    @pytest.mark.xfail(strict=True, reason="OpenVoiceOS/ovos-media-plugin-chromecast#66: "
-                                           "stop() while paused sends no stop command")
     def test_stop_while_paused_reports_stopped(self):
         self.start(self.uri_a)
         self.backend.pause()
@@ -180,9 +177,6 @@ class _ChromecastHarness(MediaBackendConformanceHarness):
                          [(PlaybackEvent.STOPPED, self.uri_a)],
                          f"after stop(): {self._describe(events)}")
 
-    @pytest.mark.xfail(strict=True, reason="OpenVoiceOS/ovos-media-plugin-chromecast#67: "
-                                           "stop() between the IDLE of the old track and the "
-                                           "BUFFERING of the next sends no stop command")
     def test_stop_between_idle_and_buffering_reports_stopped(self):
         self.start(self.uri_a)
         self.device.hold_after_idle = True

@@ -54,9 +54,6 @@ def plugin_reads():
     return controller, status
 
 
-@pytest.mark.xfail(int(version("PyChromecast").split(".")[0]) >= 14, strict=True,
-                   reason="OpenVoiceOS/ovos-media-plugin-chromecast#70: pychromecast 14 "
-                          "has no MediaController.is_playing and is_paused")
 def test_plugin_reads_only_attributes_of_the_installed_pychromecast():
     source = next(f for f in files("PyChromecast")
                   if f.parts[-2:] == ("controllers", "media.py")).locate()

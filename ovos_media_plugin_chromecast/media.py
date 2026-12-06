@@ -238,17 +238,12 @@ class ChromecastBaseService(MediaBackend):
                                          title=self.meta.get("title", track.split("/")[-1]))
 
     def _stop(self) -> bool:
-        """ Stop playback and quit app.
+        """ Stop the track of this plugin, also while it is paused or loading.
 
-        ``stop()`` (concrete on ``MediaBackend``) sets ``_stop_requested``
-        before calling this. Does not reset metadata or report anything
-        directly - the device's own status update (picked up by
-        ``MediaStatusListener`` and routed to ``on_track_stopped``) is what
-        actually reports ``PlaybackEvent.STOPPED``. Resetting ``is_playing``
-        here would make that callback's "not plugin initiated" guard drop
-        the real event.
+        Does not reset metadata or report anything: the device's status
+        update reports ``PlaybackEvent.STOPPED``, and it needs ``is_playing``.
         """
-        if self.cast is not None and self.cast.media_controller.is_playing:
+        if self.cast is not None and self.is_playing:
             self.cast.media_controller.stop()
             return True
         else:
@@ -256,11 +251,11 @@ class ChromecastBaseService(MediaBackend):
 
     def pause(self):
         """ Pause current playback. """
-        if self.cast is not None and not self.cast.media_controller.is_paused:
+        if self.cast is not None and not self.cast.media_controller.status.player_is_paused:
             self.cast.media_controller.pause()
 
     def resume(self):
-        if self.cast is not None and self.cast.media_controller.is_paused:
+        if self.cast is not None and self.cast.media_controller.status.player_is_paused:
             self.cast.media_controller.play()
 
     def lower_volume(self):
@@ -300,7 +295,7 @@ class ChromecastBaseService(MediaBackend):
           Args:
                 milliseconds (int): number of milliseconds of final position
         """
-        if self.cast is not None and self.cast.media_controller.is_playing:
+        if self.cast is not None and self.cast.media_controller.status.player_is_playing:
             self.cast.media_controller.seek(milliseconds / 1000)
 
 
