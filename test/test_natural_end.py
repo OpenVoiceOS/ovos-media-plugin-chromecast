@@ -81,7 +81,6 @@ class TestChromecastEventReporting(unittest.TestCase):
         uri = "http://example.com/track.mp3"
         service.load_track(uri)
         service.is_playing = True
-        service.cast.media_controller.status.player_is_playing = True
         return service, reporter, bus, uri
 
     def test_stop_is_renamed_to_underscore_stop(self):
@@ -235,6 +234,17 @@ class TestChromecastStopFromPluginState(unittest.TestCase):
         self.stop_command.assert_called_once_with()
         self.assertEqual([(e, d["uri"]) for e, d in self.reporter.calls],
                          [(PlaybackEvent.STOPPED, self.uri)])
+        self.assertFalse(self.service._stop_requested)
+
+    def test_stop_before_the_device_has_a_media_session_sends_nothing(self):
+        """pychromecast 14 raises RequestFailed for a stop with no session,
+        and 13 sends nothing."""
+        self.service.is_playing = True
+        self.service.cast.media_controller.status.media_session_id = None
+
+        self.assertFalse(self.service.stop())
+
+        self.stop_command.assert_not_called()
         self.assertFalse(self.service._stop_requested)
 
 

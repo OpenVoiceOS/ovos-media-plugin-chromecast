@@ -48,7 +48,8 @@ class _FakeCast:
         self.released.set()
         self.cast = MagicMock()
         mc = self.cast.media_controller
-        mc.status = SimpleNamespace(player_is_playing=False, player_is_paused=False)
+        mc.status = SimpleNamespace(player_is_playing=False, player_is_paused=False,
+                                     media_session_id=None)
         mc.play_media.side_effect = self._play_media
         mc.stop.side_effect = lambda: self._command("IDLE", idle_reason="CANCELLED")
         mc.pause.side_effect = lambda: self._command("PAUSED")
@@ -81,6 +82,7 @@ class _FakeCast:
         mc = self.cast.media_controller
         mc.status.player_is_playing = player_state in ("PLAYING", "BUFFERING")
         mc.status.player_is_paused = player_state == "PAUSED"
+        mc.status.media_session_id = session_id
         self.listener.new_media_status(SimpleNamespace(
             player_state=player_state, content_id=uri,
             media_session_id=session_id, content_type=self.content_type,

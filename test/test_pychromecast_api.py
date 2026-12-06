@@ -8,8 +8,6 @@ import ast
 from importlib.metadata import files, version
 from pathlib import Path
 
-import pytest
-
 PLUGIN = Path(__file__).parent.parent / "ovos_media_plugin_chromecast" / "media.py"
 
 

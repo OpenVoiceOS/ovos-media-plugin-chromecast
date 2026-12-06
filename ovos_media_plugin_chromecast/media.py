@@ -238,16 +238,18 @@ class ChromecastBaseService(MediaBackend):
                                          title=self.meta.get("title", track.split("/")[-1]))
 
     def _stop(self) -> bool:
-        """ Stop the track of this plugin, also while it is paused or loading.
+        """ Stop the track of this plugin, also while it is paused or while
+        the next track loads.
 
+        pychromecast sends no stop before the device has a media session.
         Does not reset metadata or report anything: the device's status
         update reports ``PlaybackEvent.STOPPED``, and it needs ``is_playing``.
         """
-        if self.cast is not None and self.is_playing:
+        if self.cast is not None and self.is_playing \
+                and self.cast.media_controller.status.media_session_id is not None:
             self.cast.media_controller.stop()
             return True
-        else:
-            return False
+        return False
 
     def pause(self):
         """ Pause current playback. """
