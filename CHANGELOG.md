@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.0.0a3](https://github.com/OpenVoiceOS/ovos-media-plugin-chromecast/tree/1.0.0a3) (2026-12-06)
+
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-media-plugin-chromecast/compare/1.0.0a2...1.0.0a3)
+
+**Merged pull requests:**
+
+- test: run the ovoscope MediaBackend conformance harness [\#64](https://github.com/OpenVoiceOS/ovos-media-plugin-chromecast/pull/64) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [1.0.0a2](https://github.com/OpenVoiceOS/ovos-media-plugin-chromecast/tree/1.0.0a2) (2026-12-03)
 
 [Full Changelog](https://github.com/OpenVoiceOS/ovos-media-plugin-chromecast/compare/1.0.0a1...1.0.0a2)
