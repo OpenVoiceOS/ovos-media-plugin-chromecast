@@ -188,7 +188,8 @@ class _ChromecastHarness(MediaBackendConformanceHarness):
         self.device.hold_after_idle = True
         self.assertTrue(self.backend.load_track(self.uri_b))
         self.backend.play()
-        self.device.held.wait()  # the IDLE is delivered; BUFFERING and PLAYING are held
+        # the IDLE is delivered; BUFFERING and PLAYING are held
+        self.assertTrue(self.device.held.wait(self.event_timeout), "the load-over was not held")
         mark = self.recorder.mark()
         self.backend.stop()
         self.settle()  # delivers BUFFERING and PLAYING
