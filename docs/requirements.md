@@ -47,7 +47,7 @@ The plugin decodes no media. It sends the URL to the Chromecast with `media_cont
 | MIME type | From the file extension of the URL (`mimetypes.guess_type`), else `audio/mp3` | `play()` |
 | Seek | yes (`can_seek = True`) | `ChromecastBaseService` |
 | Pause | yes (`can_pause = True`) | `ChromecastBaseService` |
-| Python dependencies | `ovos-config`, `ovos-plugin-manager>=3.1.0a1,<4.0.0`, `pychromecast`, `zeroconf` | `pyproject.toml` |
+| Python dependencies | `ovos-config`, `ovos-plugin-manager>=3.2.4a1,<4.0.0`, `pychromecast`, `zeroconf` | `pyproject.toml` |
 
 ## What the tests cover
 
