@@ -133,6 +133,13 @@ class _ChromecastHarness(MediaBackendConformanceHarness):
     SUPPORTS_LATE_EVENT = True  # the IDLE of the old track can follow the PLAYING of the new one
     CHECK_FAILED_START_ORDER = True
     CHECK_RESUME_NO_TRACK_START = True
+    CHECK_FAILED_START_WHILE_PLAYING = True
+    CHECK_STOP_BEFORE_START = True
+    CHECK_STOP_WHILE_PAUSED = True
+    CHECK_REPLAY = True
+    REQUIRE_STOPPED = True
+    REQUIRE_PAUSED = True
+    LATE_EVENT_IS_REPORTED = True
 
     def make_backend(self):
         self.device = _FakeCast(self.content_type)
@@ -158,6 +165,14 @@ class _ChromecastHarness(MediaBackendConformanceHarness):
 
     def settle(self):
         self.device.drain()
+
+    def hold_next_start(self):
+        # the device sends no status, so it has no media session, until release_start()
+        self.addCleanup(self.release_start)
+        self.device.released.clear()
+
+    def release_start(self):
+        self.device.released.set()
 
     def test_stop_during_track_switch_reports_only_stopped(self):
         self.device.hold_next_load = True
@@ -200,6 +215,16 @@ class _ChromecastHarness(MediaBackendConformanceHarness):
                                            "a late IDLE of the old track is reported with the new uri")
     def test_late_event_carries_earlier_uri(self):
         super().test_late_event_carries_earlier_uri()
+
+    @pytest.mark.xfail(strict=True, reason="OpenVoiceOS/ovos-media-plugin-chromecast#65: "
+                                           "a failed load while a track plays reports the ERROR with the old uri")
+    def test_failed_start_while_playing_names_new_track(self):
+        super().test_failed_start_while_playing_names_new_track()
+
+    @pytest.mark.xfail(strict=True, reason="OpenVoiceOS/ovos-media-plugin-chromecast#73: "
+                                           "a stop() before the device has a media session is lost")
+    def test_stop_before_track_start_reports_only_stopped(self):
+        super().test_stop_before_track_start_reports_only_stopped()
 
 
 _ChromecastHarness.__test__ = False  # __init_subclass__ sets it on every subclass
