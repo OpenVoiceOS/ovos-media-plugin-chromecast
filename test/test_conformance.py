@@ -159,8 +159,6 @@ class _ChromecastHarness(MediaBackendConformanceHarness):
     def settle(self):
         self.device.drain()
 
-    @pytest.mark.xfail(strict=True, reason="OpenVoiceOS/ovoscope#242: the stop test rejects "
-                                           "an end event that names the first track")
     def test_stop_during_track_switch_reports_only_stopped(self):
         self.device.hold_next_load = True
         super().test_stop_during_track_switch_reports_only_stopped()
