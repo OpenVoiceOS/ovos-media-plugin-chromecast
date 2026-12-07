@@ -133,6 +133,12 @@ class _ChromecastHarness(MediaBackendConformanceHarness):
     SUPPORTS_LATE_EVENT = True  # the IDLE of the old track can follow the PLAYING of the new one
     CHECK_FAILED_START_ORDER = True
     CHECK_RESUME_NO_TRACK_START = True
+    CHECK_FAILED_START_WHILE_PLAYING = True
+    CHECK_STOP_WHILE_PAUSED = True
+    CHECK_REPLAY = True
+    REQUIRE_STOPPED = True
+    REQUIRE_PAUSED = True
+    LATE_EVENT_IS_REPORTED = True
 
     def make_backend(self):
         self.device = _FakeCast(self.content_type)
@@ -200,6 +206,11 @@ class _ChromecastHarness(MediaBackendConformanceHarness):
                                            "a late IDLE of the old track is reported with the new uri")
     def test_late_event_carries_earlier_uri(self):
         super().test_late_event_carries_earlier_uri()
+
+    @pytest.mark.xfail(strict=True, reason="OpenVoiceOS/ovos-media-plugin-chromecast#NNN: "
+                                           "the ERROR of a failed start names the playing track, not the new one")
+    def test_failed_start_while_playing_names_new_track(self):
+        super().test_failed_start_while_playing_names_new_track()
 
 
 _ChromecastHarness.__test__ = False  # __init_subclass__ sets it on every subclass
