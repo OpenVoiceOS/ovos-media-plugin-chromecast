@@ -252,8 +252,11 @@ class ChromecastBaseService(MediaBackend):
         return False
 
     def pause(self):
-        """ Pause current playback. """
-        if self.cast is not None and not self.cast.media_controller.status.player_is_paused:
+        """ Pause current playback. Sends nothing before the device has a
+        media session: pychromecast 14 raises RequestFailed for it."""
+        if self.cast is not None \
+                and self.cast.media_controller.status.media_session_id is not None \
+                and not self.cast.media_controller.status.player_is_paused:
             self.cast.media_controller.pause()
 
     def resume(self):
