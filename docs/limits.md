@@ -24,7 +24,6 @@ This command prints the open issues of the repository.
 | The plugin knows a track only by its `content_id`. A late `IDLE`, a reconnect or a replay of the same URI can report an event for the wrong track. | `MediaStatusListener.new_media_status` | [#55](https://github.com/OpenVoiceOS/ovos-media-plugin-chromecast/issues/55) |
 | The legacy `stop()` and `clear_list()` do not clear the URI of the wrapped backend. A `play()` after them casts the last URI again. | `ChromecastAudioService` | none |
 | `stop()` during the first load after a connect sends no command, because the device has no media session before its first status. The `MediaBackend` template calls `_stop()` again when the device reports the start, so the track can play for a moment before `STOPPED`. | `ChromecastBaseService._stop` | none |
-| With `pychromecast` 14, `pause()` raises `RequestFailed` when the device has no media session. | `ChromecastBaseService.pause` | [#74](https://github.com/OpenVoiceOS/ovos-media-plugin-chromecast/issues/74) |
 | The status callbacks are class attributes of `MediaStatusListener`. Each backend that loads replaces them, so only the last backend gets device events. `ovos-chromecast-autoconfigure` writes an audio and a video entry for each device, so this applies to a normal setup. | `ChromecastBaseService.__init__` | none |
 | `remove_cast` does not remove a lost device from `found_devices`. | `CastListener.remove_cast` | none |
 | `shutdown()` of one backend stops the shared device discovery for all backends. | `ChromecastBaseService.shutdown` | none |
