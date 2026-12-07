@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.0.1a2](https://github.com/OpenVoiceOS/ovos-media-plugin-chromecast/tree/1.0.1a2) (2026-12-07)
+
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-media-plugin-chromecast/compare/1.0.1a1...1.0.1a2)
+
+**Merged pull requests:**
+
+- test: the stop during a track switch passes with ovoscope 1.14.0a1 [\#76](https://github.com/OpenVoiceOS/ovos-media-plugin-chromecast/pull/76) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [1.0.1a1](https://github.com/OpenVoiceOS/ovos-media-plugin-chromecast/tree/1.0.1a1) (2026-12-06)
 
 [Full Changelog](https://github.com/OpenVoiceOS/ovos-media-plugin-chromecast/compare/1.0.0a4...1.0.1a1)
