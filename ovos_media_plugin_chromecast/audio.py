@@ -28,6 +28,10 @@ class ChromecastAudioService(AudioBackend):
     def supported_uris(self):
         return self.chromecast.supported_uris()
 
+    def load_track(self, uri):
+        super().load_track(uri)
+        return self.chromecast.load_track(uri)
+
     def play(self, repeat=False):
         self.chromecast.play()
 
