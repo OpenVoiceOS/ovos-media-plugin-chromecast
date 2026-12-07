@@ -1,4 +1,5 @@
 from ovos_plugin_manager.templates.audio import AudioBackend
+from ovos_plugin_manager.templates.media import PlaybackEvent
 from ovos_utils.log import LOG
 
 from ovos_media_plugin_chromecast.media import ChromecastOCPAudioService
@@ -6,18 +7,41 @@ from ovos_media_plugin_chromecast.media import ChromecastOCPAudioService
 
 class ChromecastAudioService(AudioBackend):
     """
-        Chromecast Audio backend - old style plugin for ovos-audio (not ovos-media)
+        Chromecast Audio backend - old style plugin for ovos-audio (not
+        ovos-media). Wraps the MediaBackend v2 ``ChromecastOCPAudioService``.
+        ``TRACK_START`` calls the track start callback with the track name,
+        ``END_OF_MEDIA`` calls it with ``None`` (``ocp_stop()`` when no
+        callback is set), ``ERROR`` calls ``ocp_error()``.
     """
 
     def __init__(self, config, bus, name='chromecast'):
         super().__init__(config, bus, name)
         self.chromecast = ChromecastOCPAudioService(self.config, bus=self.bus)
+        self.chromecast.bind_event_reporter(self._on_chromecast_event)
 
-    def set_track_start_callback(self, callback_func):
-        self.chromecast.set_track_start_callback(callback_func)
+    def _on_chromecast_event(self, event, **data):
+        if event == PlaybackEvent.TRACK_START:
+            if self._track_start_callback:
+                self._track_start_callback(
+                    self.track_info().get('name', f"{self.chromecast.identifier} Chromecast"))
+        elif event in (PlaybackEvent.END_OF_MEDIA, PlaybackEvent.ERROR):
+            # The v2 service reports the end of a replaced track with the
+            # uri of that track, and a v2 host drops it by uri.
+            if data["uri"] != self.chromecast.uri:
+                return
+            if event == PlaybackEvent.ERROR:
+                self.ocp_error()
+            elif self._track_start_callback:
+                self._track_start_callback(None)
+            else:
+                self.ocp_stop()
 
     def supported_uris(self):
         return self.chromecast.supported_uris()
+
+    def load_track(self, uri):
+        super().load_track(uri)
+        return self.chromecast.load_track(uri)
 
     def play(self, repeat=False):
         self.chromecast.play()

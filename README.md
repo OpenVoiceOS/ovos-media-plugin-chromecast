@@ -1,112 +1,54 @@
 # ovos-media-plugin-chromecast
+<!-- agent-hint
+covers: what the plugin does, install, the smallest working config, links into docs/
+source: pyproject.toml, ovos_media_plugin_chromecast/media.py
+generated: no
+verify: grep -q '^ovos-media-audio-plugin-chromecast = ' pyproject.toml && grep -q '^ovos-chromecast-autoconfigure = ' pyproject.toml && grep -q '"module": "ovos-media-audio-plugin-chromecast"' README.md && grep -q "self.identifier = self.config\['identifier'\]" ovos_media_plugin_chromecast/media.py && python3 -c "import json,re; [json.loads(b) for b in re.findall(r'\x60\x60\x60json\n(.*?)\x60\x60\x60', open('README.md').read(), re.S)]"
+see: docs/index.md
+-->
 
-chromecast plugin for [ovos-audio](https://github.com/OpenVoiceOS/ovos-audio) and [ovos-media](https://github.com/OpenVoiceOS/ovos-media)
+This plugin casts audio and video URLs to a Chromecast device with `pychromecast`. The Chromecast fetches and plays the stream, not the plugin. [ovos-media](https://github.com/OpenVoiceOS/ovos-media) loads it as a remote audio backend and a remote video backend. The legacy `ovos-audio` service loads it as an audio service.
 
 ## Install
 
-`pip install ovos-media-plugin-chromecast`
-
-## MPRIS
-
-This plugin only allows you to initiate playback in a chromecast, if you want to control your chromecasts when playback is initiated externally, you can install [cast_control](https://github.com/alexdelorenzo/cast_control) on your system to provide a MPRIS interface
-
-![imagem](https://github.com/OpenVoiceOS/ovos-media-plugin-chromecast/assets/33701864/b1c7de47-750c-478a-9ebe-15d4076eb71c)
-
-ovos-media will then be able to seamlessly integrate with your chromecast at all times
-
-## Configuration
-
-The easiest way is to use the provided `ovos-chromecast-autoconfigure` command
-
 ```bash
-$ ovos-chromecast-autoconfigure
-This script will auto configure chromecast devices under your mycroft.conf
-Make sure your devices are turned on and connected to the same Wifi as you, otherwise discovery will fail
-
-Scanning...
-    - Found Chromecast: Bedroom TV - 192.168.1.17:8009
-
-Found devices: ['Bedroom TV']
-
-mycroft.conf updated!
-
-# Legacy Audio Service:
-{'backends': {'chromecast-bedroom-tv': {'active': True,
-                                        'identifier': 'Bedroom TV',
-                                        'type': 'ovos_chromecast'}}}
-
-# ovos-media Service:
-{'audio_players': {'chromecast-bedroom-tv': {'active': True,
-                                             'aliases': ['Bedroom TV'],
-                                             'identifier': 'Bedroom TV',
-                                             'module': 'ovos-media-audio-plugin-chromecast'}}},
- 'video_players': {'chromecast-bedroom-tv': {'active': True,
-                                             'aliases': ['Bedroom TV'],
-                                             'identifier': 'Bedroom TV',
-                                             'module': 'ovos-media-video-plugin-chromecast'}}}
+uv pip install --prerelease=allow ovos-media-plugin-chromecast
+ovos-chromecast-autoconfigure
 ```
 
-### ovos-audio
+Real playback needs a Chromecast that is on and on the same local network. See [System requirements](docs/requirements.md).
 
-```javascript
+## Smallest config
+
+`ovos-chromecast-autoconfigure` writes entries like this one to `~/.config/mycroft/mycroft.conf`. `Living Room TV` is the name that the Chromecast announces.
+
+```json
 {
-  "Audio": {
-    "backends": {
-      "my_chromecast": {
-        "type": "ovos_chromecast",
-        "identifier": "device_name_in_chromecast",
-        "active": true
+  "media": {
+    "preferred_audio_services": ["chromecast-living-room-tv"],
+    "audio_players": {
+      "chromecast-living-room-tv": {
+        "module": "ovos-media-audio-plugin-chromecast",
+        "identifier": "Living Room TV"
       }
     }
   }
 }
 ```
 
+The backend is remote, so ovos-media loads it only from an `audio_players` or `video_players` entry. The name in `preferred_audio_services` is the key of that entry.
 
-### ovos-media
+## Documentation
 
-> **WARNING**: `ovos-media' has not yet been released, WIP
+| Page | What you get there |
+| :--- | :--- |
+| [Index](docs/index.md) | The reading order of all pages |
+| [System requirements](docs/requirements.md) | The device, the network and what the tests cover |
+| [Configuration](docs/configuration.md) | Every key that the plugin reads, with its default |
+| [Playback events](docs/events.md) | Which `PlaybackEvent` the plugin reports, and when |
+| [Legacy ovos-audio](docs/legacy-audio.md) | The `mycroft.plugin.audioservice` entry point |
+| [Known limits](docs/limits.md) | Limits, with links to the open issues |
 
-```javascript
-{
- "media": {
+## License
 
-    // PlaybackType.AUDIO handlers
-    "audio_players": {
-        // chromecast player uses a headless chromecast instance to handle uris
-        "kitchen_chromecast": {
-            // the plugin name
-            "module": "ovos-media-audio-plugin-chromecast",
-            
-            // this needs to be the name of the chromecast device!
-            "identifier": "Kitchen Chromecast",
-
-            // users may request specific handlers in the utterance
-            // using these aliases
-             "aliases": ["kitchen chromecast", "kitchen"],
-
-            // deactivate a plugin by setting to false
-            "active": true
-        }
-    },
-
-    // PlaybackType.VIDEO handlers
-    "video_players": {
-        // chromecast player uses a headless chromecast instance to handle uris
-        "living_room_chromecast": {
-            // the plugin name
-            "module": "ovos-media-video-plugin-chromecast",
-
-            // this needs to be the name of the chromecast device!
-            "identifier": "Living Room Chromecast",
-            
-            // users may request specific handlers in the utterance
-            // using these aliases
-             "aliases": ["Living Room Chromecast", "Living Room"],
-
-            // deactivate a plugin by setting to false
-            "active": true
-        }
-    }
-}
-```
+Apache-2.0. See [LICENSE](LICENSE).
