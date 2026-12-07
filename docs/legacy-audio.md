@@ -40,7 +40,7 @@ This page tells you how to use the plugin with the legacy `ovos-audio` service i
 
 When no entry matches, `load_service` logs `No Chromecast backends have been configured` and returns no service.
 
-`ChromecastAudioService` wraps a `ChromecastOCPAudioService` and binds its own reporter. `load_track(uri)` gives the URI to the wrapped backend, and `play()` casts it. When no track is loaded, `play()` casts nothing. It turns only `TRACK_START` into a legacy call: `_track_start_callback(name)`. It passes no other event to ovos-audio. `next()` and `previous()` log an error and do nothing.
+`ChromecastAudioService` wraps a `ChromecastOCPAudioService` and binds its own reporter. `load_track(uri)` runs the `AudioBackend` load and then loads the URI into the wrapped backend. `play()` casts the URI of the wrapped backend. It turns only `TRACK_START` into a legacy call: `_track_start_callback(name)`. It passes no other event to ovos-audio. `next()` and `previous()` log an error and do nothing.
 
 ---
 [← Playback events](events.md) · [Home](index.md) · [Known limits →](limits.md)

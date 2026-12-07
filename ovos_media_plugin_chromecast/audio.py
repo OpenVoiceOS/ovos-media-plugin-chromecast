@@ -33,9 +33,6 @@ class ChromecastAudioService(AudioBackend):
         return self.chromecast.load_track(uri)
 
     def play(self, repeat=False):
-        if self.chromecast.uri is None:
-            LOG.debug("play ignored: no track loaded")
-            return
         self.chromecast.play()
 
     def stop(self):
