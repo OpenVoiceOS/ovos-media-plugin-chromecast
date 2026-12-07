@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.0.2a1](https://github.com/OpenVoiceOS/ovos-media-plugin-chromecast/tree/1.0.2a1) (2026-12-07)
+
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-media-plugin-chromecast/compare/1.0.1a4...1.0.2a1)
+
+**Merged pull requests:**
+
+- fix: the legacy audio backend casts the loaded uri [\#82](https://github.com/OpenVoiceOS/ovos-media-plugin-chromecast/pull/82) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [1.0.1a4](https://github.com/OpenVoiceOS/ovos-media-plugin-chromecast/tree/1.0.1a4) (2026-12-07)
 
 [Full Changelog](https://github.com/OpenVoiceOS/ovos-media-plugin-chromecast/compare/1.0.1a3...1.0.1a4)
