@@ -15,6 +15,7 @@ from ovos_media_plugin_chromecast.ccast import CastListener, MediaStatusListener
 
 NAME = "Living Room TV"
 URI = "http://example.com/a.mp3"
+URI_B = "http://example.com/b.ogg"
 
 
 def status(player_state, idle_reason=None, content_id=URI):
@@ -81,6 +82,33 @@ class TestLegacyEvents(unittest.TestCase):
         self.assertEqual(self.calls, [NAME])
         self.assertEqual(self.messages, [
             ("ovos.common_play.media.state", MediaState.LOADING_MEDIA)])
+
+    def replace_with_b(self):
+        self.start()
+        self.service.load_track(URI_B)
+        self.service.play()
+
+    def test_stale_end_of_replaced_track_is_dropped(self):
+        for reason in ("INTERRUPTED", "FINISHED"):
+            with self.subTest(reason=reason):
+                self.setUp()
+                self.replace_with_b()
+                self.device.new_media_status(status("IDLE", reason))
+                self.device.new_media_status(status("PLAYING", content_id=URI_B))
+                self.assertEqual(self.calls, [NAME, NAME])
+                self.assertNotIn(("ovos.common_play.player.state", PlayerState.STOPPED),
+                                 self.messages)
+                self.device.new_media_status(status("IDLE", "FINISHED", content_id=URI_B))
+                self.assertEqual(self.calls, [NAME, NAME, None])
+
+    def test_stale_error_of_replaced_track_is_dropped(self):
+        self.replace_with_b()
+        self.device.new_media_status(status("IDLE", "ERROR"))
+        invalid = ("ovos.common_play.media.state", MediaState.INVALID_MEDIA)
+        self.assertNotIn(invalid, self.messages)
+        self.device.new_media_status(status("PLAYING", content_id=URI_B))
+        self.device.new_media_status(status("IDLE", "ERROR", content_id=URI_B))
+        self.assertEqual(self.messages.count(invalid), 1)
 
 
 if __name__ == "__main__":

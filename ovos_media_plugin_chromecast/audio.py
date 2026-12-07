@@ -24,6 +24,10 @@ class ChromecastAudioService(AudioBackend):
             if self._track_start_callback:
                 self._track_start_callback(
                     self.track_info().get('name', f"{self.chromecast.identifier} Chromecast"))
+        # The v2 service reports the end of a replaced track with the uri of
+        # that track, and a v2 host drops it by uri.
+        elif data["uri"] != self.chromecast.uri:
+            return
         elif event == PlaybackEvent.END_OF_MEDIA:
             if self._track_start_callback:
                 self._track_start_callback(None)

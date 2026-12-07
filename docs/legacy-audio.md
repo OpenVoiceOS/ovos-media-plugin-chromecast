@@ -48,7 +48,7 @@ When no entry matches, `load_service` logs `No Chromecast backends have been con
 | `END_OF_MEDIA` | `_track_start_callback(None)`, or `ocp_stop()` when no callback is set |
 | `ERROR` | `ocp_error()` |
 
-It passes no other event to ovos-audio. After its own `stop()`, ovos-audio does the bookkeeping itself. `next()` and `previous()` log an error and do nothing.
+It does not pass on an end or an error of a track that a newer load replaced. It passes no other event to ovos-audio. After its own `stop()`, ovos-audio does the bookkeeping itself. `next()` and `previous()` log an error and do nothing.
 
 ---
 [← Playback events](events.md) · [Home](index.md) · [Known limits →](limits.md)
