@@ -1,0 +1,87 @@
+"""The legacy ovos-audio shim reports the end and the error of a track (#83).
+
+The fake device changes its status through ``MediaStatusListener``, so the
+wrapped v2 service reports each event itself.
+"""
+import unittest
+from types import SimpleNamespace
+from unittest.mock import MagicMock, patch
+
+from ovos_utils.fakebus import FakeBus
+from ovos_utils.ocp import MediaState, PlayerState
+
+from ovos_media_plugin_chromecast.audio import load_service
+from ovos_media_plugin_chromecast.ccast import CastListener, MediaStatusListener
+
+NAME = "Living Room TV"
+URI = "http://example.com/a.mp3"
+
+
+def status(player_state, idle_reason=None, content_id=URI):
+    return SimpleNamespace(player_state=player_state, idle_reason=idle_reason,
+                           content_id=content_id, content_type="audio/mpeg",
+                           duration=10, images=[])
+
+
+class TestLegacyEvents(unittest.TestCase):
+    def setUp(self):
+        with patch("ovos_media_plugin_chromecast.media.CastListener.start_browser"):
+            config = {"backends": {"tv": {"type": "ovos_chromecast",
+                                          "identifier": NAME}}}
+            self.bus = FakeBus()
+            self.service = load_service(config, self.bus)[0]
+        self.messages = []
+        for topic in ("ovos.common_play.media.state", "ovos.common_play.player.state"):
+            self.bus.on(topic, lambda m, t=topic: self.messages.append((t, m.data["state"])))
+        CastListener.found_devices[NAME] = MagicMock()
+        self.addCleanup(CastListener.found_devices.pop, NAME, None)
+        self.device = MediaStatusListener(NAME, CastListener.found_devices[NAME])
+        self.calls = []
+
+    def start(self, callback=True):
+        if callback:
+            self.service.set_track_start_callback(self.calls.append)
+        self.service.load_track(URI)
+        self.service.play()
+        self.device.new_media_status(status("PLAYING"))
+
+    def test_end_calls_callback_with_none(self):
+        self.start()
+        self.device.new_media_status(status("IDLE", "FINISHED"))
+        self.assertEqual(self.calls, [NAME, None])
+
+    def test_end_without_callback_runs_ocp_stop(self):
+        self.start(callback=False)
+        self.device.new_media_status(status("IDLE", "FINISHED"))
+        self.assertEqual(self.messages, [
+            ("ovos.common_play.media.state", MediaState.LOADING_MEDIA),
+            ("ovos.common_play.player.state", PlayerState.STOPPED),
+            ("ovos.common_play.media.state", MediaState.END_OF_MEDIA)])
+
+    def test_device_error_runs_ocp_error(self):
+        self.start()
+        self.device.new_media_status(status("IDLE", "ERROR"))
+        self.assertEqual(self.calls, [NAME])
+        self.assertEqual(self.messages, [
+            ("ovos.common_play.media.state", MediaState.LOADING_MEDIA),
+            ("ovos.common_play.media.state", MediaState.INVALID_MEDIA)])
+
+    def test_failed_load_runs_ocp_error(self):
+        self.service.load_track("notaurl")
+        self.service.play()
+        self.device.load_media_failed(None, 104)
+        self.assertEqual(self.messages, [
+            ("ovos.common_play.media.state", MediaState.LOADING_MEDIA),
+            ("ovos.common_play.media.state", MediaState.INVALID_MEDIA)])
+
+    def test_host_stop_sends_no_end(self):
+        self.start()
+        self.service.stop()
+        self.device.new_media_status(status("IDLE", "CANCELLED"))
+        self.assertEqual(self.calls, [NAME])
+        self.assertEqual(self.messages, [
+            ("ovos.common_play.media.state", MediaState.LOADING_MEDIA)])
+
+
+if __name__ == "__main__":
+    unittest.main()
