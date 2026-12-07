@@ -24,17 +24,17 @@ class ChromecastAudioService(AudioBackend):
             if self._track_start_callback:
                 self._track_start_callback(
                     self.track_info().get('name', f"{self.chromecast.identifier} Chromecast"))
-        # The v2 service reports the end of a replaced track with the uri of
-        # that track, and a v2 host drops it by uri.
-        elif data["uri"] != self.chromecast.uri:
-            return
-        elif event == PlaybackEvent.END_OF_MEDIA:
-            if self._track_start_callback:
+        elif event in (PlaybackEvent.END_OF_MEDIA, PlaybackEvent.ERROR):
+            # The v2 service reports the end of a replaced track with the
+            # uri of that track, and a v2 host drops it by uri.
+            if data["uri"] != self.chromecast.uri:
+                return
+            if event == PlaybackEvent.ERROR:
+                self.ocp_error()
+            elif self._track_start_callback:
                 self._track_start_callback(None)
             else:
                 self.ocp_stop()
-        elif event == PlaybackEvent.ERROR:
-            self.ocp_error()
 
     def supported_uris(self):
         return self.chromecast.supported_uris()

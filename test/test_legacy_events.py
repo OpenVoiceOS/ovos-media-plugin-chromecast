@@ -7,6 +7,7 @@ import unittest
 from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
+from ovos_plugin_manager.templates.media import PlaybackEvent
 from ovos_utils.fakebus import FakeBus
 from ovos_utils.ocp import MediaState, PlayerState
 
@@ -109,6 +110,25 @@ class TestLegacyEvents(unittest.TestCase):
         self.device.new_media_status(status("PLAYING", content_id=URI_B))
         self.device.new_media_status(status("IDLE", "ERROR", content_id=URI_B))
         self.assertEqual(self.messages.count(invalid), 1)
+
+    def test_pause_and_resume_have_no_uri_and_do_not_raise(self):
+        self.start()
+        forward, seen = self.service._on_chromecast_event, []
+
+        def reporter(event, **data):
+            # the template logs an exception of the reporter, so record it
+            try:
+                forward(event, **data)
+                seen.append((event, data, None))
+            except Exception as e:
+                seen.append((event, data, repr(e)))
+
+        self.service.chromecast.bind_event_reporter(reporter)
+        self.device.new_media_status(status("PAUSED"))
+        self.device.new_media_status(status("PLAYING"))
+        self.assertEqual(seen, [(PlaybackEvent.PAUSED, {}, None),
+                                (PlaybackEvent.RESUMED, {}, None)])
+        self.assertEqual(self.calls, [NAME])
 
 
 if __name__ == "__main__":
