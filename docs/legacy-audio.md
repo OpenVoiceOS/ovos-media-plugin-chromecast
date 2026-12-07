@@ -3,7 +3,7 @@
 covers: the mycroft.plugin.audioservice entry point, its config and how it reports playback to ovos-audio
 source: pyproject.toml, ovos_media_plugin_chromecast/audio.py:load_service, ovos_media_plugin_chromecast/audio.py:ChromecastAudioService
 generated: no
-verify: grep -q '^ovos_chromecast = "ovos_media_plugin_chromecast.audio"' pyproject.toml && grep -q "in \['chromecast', 'ovos_chromecast'\]" ovos_media_plugin_chromecast/audio.py && grep -q "backends\[b\].get('active', True)" ovos_media_plugin_chromecast/audio.py && python3 -c "import json,re; [json.loads(b) for b in re.findall(r'\x60\x60\x60json\n(.*?)\x60\x60\x60', open('docs/legacy-audio.md').read(), re.S)]"
+verify: grep -q '^ovos_chromecast = "ovos_media_plugin_chromecast.audio"' pyproject.toml && grep -q "in \['chromecast', 'ovos_chromecast'\]" ovos_media_plugin_chromecast/audio.py && grep -q "backends\[b\].get('active', True)" ovos_media_plugin_chromecast/audio.py && grep -q 'return self.chromecast.load_track(uri)' ovos_media_plugin_chromecast/audio.py && python3 -c "import json,re; [json.loads(b) for b in re.findall(r'\x60\x60\x60json\n(.*?)\x60\x60\x60', open('docs/legacy-audio.md').read(), re.S)]"
 see: limits.md
 -->
 
@@ -40,7 +40,7 @@ This page tells you how to use the plugin with the legacy `ovos-audio` service i
 
 When no entry matches, `load_service` logs `No Chromecast backends have been configured` and returns no service.
 
-`ChromecastAudioService` wraps a `ChromecastOCPAudioService` and binds its own reporter. It turns only `TRACK_START` into a legacy call: `_track_start_callback(name)`. It passes no other event to ovos-audio. `next()` and `previous()` log an error and do nothing.
+`ChromecastAudioService` wraps a `ChromecastOCPAudioService` and binds its own reporter. `load_track(uri)` gives the URI to the wrapped backend, and `play()` casts it. When no track is loaded, `play()` casts nothing. It turns only `TRACK_START` into a legacy call: `_track_start_callback(name)`. It passes no other event to ovos-audio. `next()` and `previous()` log an error and do nothing.
 
 ---
 [← Playback events](events.md) · [Home](index.md) · [Known limits →](limits.md)
