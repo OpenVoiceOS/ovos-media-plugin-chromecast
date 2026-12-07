@@ -221,11 +221,6 @@ class _ChromecastHarness(MediaBackendConformanceHarness):
     def test_failed_start_while_playing_names_new_track(self):
         super().test_failed_start_while_playing_names_new_track()
 
-    @pytest.mark.xfail(strict=True, reason="OpenVoiceOS/ovos-media-plugin-chromecast#73: "
-                                           "a stop() before the device has a media session is lost")
-    def test_stop_before_track_start_reports_only_stopped(self):
-        super().test_stop_before_track_start_reports_only_stopped()
-
 
 _ChromecastHarness.__test__ = False  # __init_subclass__ sets it on every subclass
 
