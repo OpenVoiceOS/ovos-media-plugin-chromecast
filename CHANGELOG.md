@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.0.1a4](https://github.com/OpenVoiceOS/ovos-media-plugin-chromecast/tree/1.0.1a4) (2026-12-07)
+
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-media-plugin-chromecast/compare/1.0.1a3...1.0.1a4)
+
+**Merged pull requests:**
+
+- test: drop the strict xfail of stop before track start [\#80](https://github.com/OpenVoiceOS/ovos-media-plugin-chromecast/pull/80) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [1.0.1a3](https://github.com/OpenVoiceOS/ovos-media-plugin-chromecast/tree/1.0.1a3) (2026-12-07)
 
 [Full Changelog](https://github.com/OpenVoiceOS/ovos-media-plugin-chromecast/compare/1.0.1a2...1.0.1a3)
