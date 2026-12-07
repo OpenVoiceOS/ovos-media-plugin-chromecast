@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.0.4a1](https://github.com/OpenVoiceOS/ovos-media-plugin-chromecast/tree/1.0.4a1) (2026-12-07)
+
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-media-plugin-chromecast/compare/1.0.3a1...1.0.4a1)
+
+**Merged pull requests:**
+
+- fix: the legacy service reports the end and the error of a track to ovos-audio [\#89](https://github.com/OpenVoiceOS/ovos-media-plugin-chromecast/pull/89) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [1.0.3a1](https://github.com/OpenVoiceOS/ovos-media-plugin-chromecast/tree/1.0.3a1) (2026-12-07)
 
 [Full Changelog](https://github.com/OpenVoiceOS/ovos-media-plugin-chromecast/compare/1.0.2a1...1.0.3a1)
@@ -200,6 +208,90 @@
 **Merged pull requests:**
 
 - chore: Configure Renovate [\#12](https://github.com/OpenVoiceOS/ovos-media-plugin-chromecast/pull/12) ([renovate[bot]](https://github.com/apps/renovate))
+
+## [0.1.3](https://github.com/OpenVoiceOS/ovos-media-plugin-chromecast/tree/0.1.3) (2025-11-05)
+
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-media-plugin-chromecast/compare/0.1.3a1...0.1.3)
+
+**Merged pull requests:**
+
+- Release 0.1.3a1 [\#11](https://github.com/OpenVoiceOS/ovos-media-plugin-chromecast/pull/11) ([github-actions[bot]](https://github.com/apps/github-actions))
+
+## [0.1.3a1](https://github.com/OpenVoiceOS/ovos-media-plugin-chromecast/tree/0.1.3a1) (2025-11-05)
+
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-media-plugin-chromecast/compare/0.1.2...0.1.3a1)
+
+**Merged pull requests:**
+
+- Update requirements.txt [\#10](https://github.com/OpenVoiceOS/ovos-media-plugin-chromecast/pull/10) ([JarbasAl](https://github.com/JarbasAl))
+
+## [0.1.2](https://github.com/OpenVoiceOS/ovos-media-plugin-chromecast/tree/0.1.2) (2025-06-08)
+
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-media-plugin-chromecast/compare/0.1.2a1...0.1.2)
+
+**Merged pull requests:**
+
+- Release 0.1.2a1 [\#9](https://github.com/OpenVoiceOS/ovos-media-plugin-chromecast/pull/9) ([github-actions[bot]](https://github.com/apps/github-actions))
+
+## [0.1.2a1](https://github.com/OpenVoiceOS/ovos-media-plugin-chromecast/tree/0.1.2a1) (2025-06-08)
+
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-media-plugin-chromecast/compare/0.1.1...0.1.2a1)
+
+## [0.1.1](https://github.com/OpenVoiceOS/ovos-media-plugin-chromecast/tree/0.1.1) (2025-06-08)
+
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-media-plugin-chromecast/compare/0.1.1a1...0.1.1)
+
+**Merged pull requests:**
+
+- Release 0.1.1a1 [\#8](https://github.com/OpenVoiceOS/ovos-media-plugin-chromecast/pull/8) ([github-actions[bot]](https://github.com/apps/github-actions))
+
+## [0.1.1a1](https://github.com/OpenVoiceOS/ovos-media-plugin-chromecast/tree/0.1.1a1) (2025-06-08)
+
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-media-plugin-chromecast/compare/0.1.0...0.1.1a1)
+
+**Merged pull requests:**
+
+- fix: compatibility with ovos-plugin-manager 1.X.X [\#7](https://github.com/OpenVoiceOS/ovos-media-plugin-chromecast/pull/7) ([JarbasAl](https://github.com/JarbasAl))
+
+## [0.1.0](https://github.com/OpenVoiceOS/ovos-media-plugin-chromecast/tree/0.1.0) (2024-09-11)
+
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-media-plugin-chromecast/compare/0.1.0a5...0.1.0)
+
+## [0.1.0a5](https://github.com/OpenVoiceOS/ovos-media-plugin-chromecast/tree/0.1.0a5) (2024-09-11)
+
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-media-plugin-chromecast/compare/V0.1.0a4...0.1.0a5)
+
+**Merged pull requests:**
+
+- feat:semver [\#6](https://github.com/OpenVoiceOS/ovos-media-plugin-chromecast/pull/6) ([JarbasAl](https://github.com/JarbasAl))
+
+## [V0.1.0a4](https://github.com/OpenVoiceOS/ovos-media-plugin-chromecast/tree/V0.1.0a4) (2024-08-18)
+
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-media-plugin-chromecast/compare/V0.1.0a3...V0.1.0a4)
+
+**Implemented enhancements:**
+
+- feat/ovos\_audio\_compat\_+\_autoconfigure [\#5](https://github.com/OpenVoiceOS/ovos-media-plugin-chromecast/pull/5) ([JarbasAl](https://github.com/JarbasAl))
+
+## [V0.1.0a3](https://github.com/OpenVoiceOS/ovos-media-plugin-chromecast/tree/V0.1.0a3) (2024-02-07)
+
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-media-plugin-chromecast/compare/V0.1.0a2...V0.1.0a3)
+
+**Implemented enhancements:**
+
+- feat/metadata [\#4](https://github.com/OpenVoiceOS/ovos-media-plugin-chromecast/pull/4) ([NeonJarbas](https://github.com/NeonJarbas))
+
+## [V0.1.0a2](https://github.com/OpenVoiceOS/ovos-media-plugin-chromecast/tree/V0.1.0a2) (2024-02-06)
+
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-media-plugin-chromecast/compare/8a12f9280dcf3ebff50206368f7318ac46092014...V0.1.0a2)
+
+**Implemented enhancements:**
+
+- :tada: [\#1](https://github.com/OpenVoiceOS/ovos-media-plugin-chromecast/pull/1) ([NeonJarbas](https://github.com/NeonJarbas))
+
+**Merged pull requests:**
+
+- automations [\#2](https://github.com/OpenVoiceOS/ovos-media-plugin-chromecast/pull/2) ([NeonJarbas](https://github.com/NeonJarbas))
 
 
 
