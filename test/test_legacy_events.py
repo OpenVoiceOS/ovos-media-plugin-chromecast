@@ -60,10 +60,13 @@ class TestLegacyEvents(unittest.TestCase):
             ("ovos.common_play.player.state", PlayerState.STOPPED),
             ("ovos.common_play.media.state", MediaState.END_OF_MEDIA)])
 
-    def test_device_error_runs_ocp_error(self):
+    def test_device_error_runs_ocp_error_then_ends_track(self):
         self.start()
         self.device.new_media_status(status("IDLE", "ERROR"))
-        self.assertEqual(self.calls, [NAME])
+        self.assertEqual(self.calls, [NAME, None])
+        # ocp_error() clears the track, so the ocp_stop() that ovos-audio
+        # calls on the end of the track sends nothing more.
+        self.service.ocp_stop()
         self.assertEqual(self.messages, [
             ("ovos.common_play.media.state", MediaState.LOADING_MEDIA),
             ("ovos.common_play.media.state", MediaState.INVALID_MEDIA)])
@@ -75,6 +78,40 @@ class TestLegacyEvents(unittest.TestCase):
         self.assertEqual(self.messages, [
             ("ovos.common_play.media.state", MediaState.LOADING_MEDIA),
             ("ovos.common_play.media.state", MediaState.INVALID_MEDIA)])
+
+    def test_failed_load_ends_track_with_callback(self):
+        self.service.set_track_start_callback(self.calls.append)
+        self.service.load_track("notaurl")
+        self.service.play()
+        self.device.load_media_failed(None, 104)
+        self.assertEqual(self.calls, [None])
+
+    def test_device_stop_calls_callback_with_none(self):
+        self.start()
+        self.device.new_media_status(status("IDLE", "CANCELLED"))
+        self.assertEqual(self.calls, [NAME, None])
+
+    def test_device_stop_without_callback_runs_ocp_stop(self):
+        self.start(callback=False)
+        self.device.new_media_status(status("IDLE", "CANCELLED"))
+        self.assertEqual(self.messages, [
+            ("ovos.common_play.media.state", MediaState.LOADING_MEDIA),
+            ("ovos.common_play.player.state", PlayerState.STOPPED),
+            ("ovos.common_play.media.state", MediaState.END_OF_MEDIA)])
+
+    def test_unanswered_host_stop_does_not_hide_next_device_stop(self):
+        self.service.set_track_start_callback(self.calls.append)
+        self.service.stop()  # nothing plays: the device sends no answer
+        self.service.load_track(URI)
+        self.service.play()
+        self.device.new_media_status(status("PLAYING"))
+        self.device.new_media_status(status("IDLE", "CANCELLED"))
+        self.assertEqual(self.calls, [NAME, None])
+
+    def test_stale_stop_of_replaced_track_is_dropped(self):
+        self.replace_with_b()
+        self.device.new_media_status(status("IDLE", "CANCELLED"))
+        self.assertEqual(self.calls, [NAME])
 
     def test_host_stop_sends_no_end(self):
         self.start()
