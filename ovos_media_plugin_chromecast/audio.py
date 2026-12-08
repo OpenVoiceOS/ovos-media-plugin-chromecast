@@ -9,44 +9,57 @@ class ChromecastAudioService(AudioBackend):
     """
         Chromecast Audio backend - old style plugin for ovos-audio (not
         ovos-media). Wraps the MediaBackend v2 ``ChromecastOCPAudioService``.
-        ``TRACK_START`` calls the track start callback with the track name,
-        ``END_OF_MEDIA`` calls it with ``None`` (``ocp_stop()`` when no
-        callback is set), ``ERROR`` calls ``ocp_error()``.
+        ``TRACK_START`` calls the track start callback with the track name.
+        The end of the loaded track calls it with ``None`` (``ocp_stop()``
+        when no callback is set): ``END_OF_MEDIA``, a ``STOPPED`` that the
+        host did not ask for, and ``ERROR`` after ``ocp_error()``.
     """
 
     def __init__(self, config, bus, name='chromecast'):
         super().__init__(config, bus, name)
         self.chromecast = ChromecastOCPAudioService(self.config, bus=self.bus)
         self.chromecast.bind_event_reporter(self._on_chromecast_event)
+        # stop() of the host since the last load_track() or play()
+        self._host_stopped = False
 
     def _on_chromecast_event(self, event, **data):
         if event == PlaybackEvent.TRACK_START:
             if self._track_start_callback:
                 self._track_start_callback(
                     self.track_info().get('name', f"{self.chromecast.identifier} Chromecast"))
-        elif event in (PlaybackEvent.END_OF_MEDIA, PlaybackEvent.ERROR):
-            # The v2 service reports the end of a replaced track with the
-            # uri of that track, and a v2 host drops it by uri.
-            if data["uri"] != self.chromecast.uri:
-                return
-            if event == PlaybackEvent.ERROR:
-                self.ocp_error()
-            elif self._track_start_callback:
-                self._track_start_callback(None)
-            else:
-                self.ocp_stop()
+            return
+        if event not in (PlaybackEvent.END_OF_MEDIA, PlaybackEvent.STOPPED,
+                         PlaybackEvent.ERROR):
+            return
+        # The v2 service reports the end of a replaced track with the
+        # uri of that track, and a v2 host drops it by uri.
+        if data["uri"] != self.chromecast.uri:
+            return
+        # After its own stop() ovos-audio sets self.current to None, so a
+        # callback with None would raise there.
+        if event == PlaybackEvent.STOPPED and self._host_stopped:
+            return
+        if event == PlaybackEvent.ERROR:
+            self.ocp_error()
+        if self._track_start_callback:
+            self._track_start_callback(None)
+        else:
+            self.ocp_stop()
 
     def supported_uris(self):
         return self.chromecast.supported_uris()
 
     def load_track(self, uri):
+        self._host_stopped = False
         super().load_track(uri)
         return self.chromecast.load_track(uri)
 
     def play(self, repeat=False):
+        self._host_stopped = False
         self.chromecast.play()
 
     def stop(self):
+        self._host_stopped = True
         self.chromecast.stop()
 
     def pause(self):

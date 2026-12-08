@@ -40,15 +40,17 @@ This page tells you how to use the plugin with the legacy `ovos-audio` service i
 
 When no entry matches, `load_service` logs `No Chromecast backends have been configured` and returns no service.
 
-`ChromecastAudioService` wraps a `ChromecastOCPAudioService` and binds its own reporter. `load_track(uri)` runs the `AudioBackend` load and then loads the URI into the wrapped backend. `play()` casts the URI of the wrapped backend. It turns three events into legacy calls:
+`ChromecastAudioService` wraps a `ChromecastOCPAudioService` and binds its own reporter. `load_track(uri)` runs the `AudioBackend` load and then loads the URI into the wrapped backend. `play()` casts the URI of the wrapped backend. It turns four events into legacy calls:
 
 | Event | Legacy call |
 | :--- | :--- |
 | `TRACK_START` | `_track_start_callback(name)` |
 | `END_OF_MEDIA` | `_track_start_callback(None)`, or `ocp_stop()` when no callback is set |
-| `ERROR` | `ocp_error()` |
+| `STOPPED` after the `stop()` of the host | no call |
+| `STOPPED` from the device side (the Cast app or another controller) | `_track_start_callback(None)`, or `ocp_stop()` when no callback is set |
+| `ERROR` | `ocp_error()`, then `_track_start_callback(None)`, or `ocp_stop()` when no callback is set |
 
-It does not pass on an end or an error of a track that a newer load replaced. It passes no other event to ovos-audio. After its own `stop()`, ovos-audio does the bookkeeping itself. `next()` and `previous()` log an error and do nothing.
+The service records each `stop()` of the host, and clears the record at the next `load_track()` or `play()`. A `STOPPED` with the record set is the answer to that stop. `ocp_error()` clears the track, so the `ocp_stop()` that ovos-audio calls at the end of the track sends no more messages. It does not pass on an end, a stop or an error of a track that a newer load replaced. It passes no other event to ovos-audio. After its own `stop()`, ovos-audio does the bookkeeping itself. `next()` and `previous()` log an error and do nothing.
 
 ---
 [← Playback events](events.md) · [Home](index.md) · [Known limits →](limits.md)
