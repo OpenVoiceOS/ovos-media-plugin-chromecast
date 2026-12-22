@@ -11,8 +11,9 @@ class ChromecastAudioService(AudioBackend):
         ovos-media). Wraps the MediaBackend v2 ``ChromecastOCPAudioService``.
         ``TRACK_START`` calls the track start callback with the track name.
         The end of the loaded track calls it with ``None`` (``ocp_stop()``
-        when no callback is set): ``END_OF_MEDIA``, a ``STOPPED`` that the
-        host did not ask for, and ``ERROR`` after ``ocp_error()``.
+        when no callback is set): ``END_OF_MEDIA``, ``STOPPED``, and
+        ``ERROR`` after ``ocp_error()``. After a stop() of the host, no
+        end follows.
     """
 
     def __init__(self, config, bus, name='chromecast'):
@@ -35,12 +36,12 @@ class ChromecastAudioService(AudioBackend):
         # uri of that track, and a v2 host drops it by uri.
         if data["uri"] != self.chromecast.uri:
             return
-        # After its own stop() ovos-audio sets self.current to None, so a
-        # callback with None would raise there.
-        if event == PlaybackEvent.STOPPED and self._host_stopped:
-            return
         if event == PlaybackEvent.ERROR:
             self.ocp_error()
+        # After its own stop() ovos-audio sets self.current to None, so a
+        # callback with None would raise there.
+        if self._host_stopped:
+            return
         if self._track_start_callback:
             self._track_start_callback(None)
         else:

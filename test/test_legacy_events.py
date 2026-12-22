@@ -7,7 +7,6 @@ import unittest
 from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
-import pytest
 from ovos_plugin_manager.templates.media import PlaybackEvent
 from ovos_utils.fakebus import FakeBus
 from ovos_utils.ocp import MediaState, PlayerState
@@ -122,7 +121,6 @@ class TestLegacyEvents(unittest.TestCase):
         self.assertEqual(self.messages, [
             ("ovos.common_play.media.state", MediaState.LOADING_MEDIA)])
 
-    @pytest.mark.xfail(strict=True, reason="ovos-media-plugin-chromecast#92")
     def test_error_after_host_stop_sends_no_end(self):
         # ovos-audio dropped the service in its stop, so no end may follow.
         self.start()
@@ -130,7 +128,6 @@ class TestLegacyEvents(unittest.TestCase):
         self.device.new_media_status(status("IDLE", "ERROR"))
         self.assertEqual(self.calls, [NAME])
 
-    @pytest.mark.xfail(strict=True, reason="ovos-media-plugin-chromecast#92")
     def test_failed_load_after_host_stop_sends_no_end(self):
         self.service.set_track_start_callback(self.calls.append)
         self.service.load_track(URI)

@@ -48,9 +48,10 @@ When no entry matches, `load_service` logs `No Chromecast backends have been con
 | `END_OF_MEDIA` | `_track_start_callback(None)`, or `ocp_stop()` when no callback is set |
 | `STOPPED` after the `stop()` of the host | no call |
 | `STOPPED` from the device side (the Cast app or another controller) | `_track_start_callback(None)`, or `ocp_stop()` when no callback is set |
+| `ERROR` after the `stop()` of the host | `ocp_error()` |
 | `ERROR` | `ocp_error()`, then `_track_start_callback(None)`, or `ocp_stop()` when no callback is set |
 
-The service records each `stop()` of the host, and clears the record at the next `load_track()` or `play()`. A `STOPPED` with the record set is the answer to that stop. `ocp_error()` clears the track, so the `ocp_stop()` that ovos-audio calls at the end of the track sends no more messages. It does not pass on an end, a stop or an error of a track that a newer load replaced. It passes no other event to ovos-audio. After its own `stop()`, ovos-audio does the bookkeeping itself. `next()` and `previous()` log an error and do nothing.
+The service records each `stop()` of the host, and clears the record at the next `load_track()` or `play()`. While the record is set, no event calls `_track_start_callback(None)` or `ocp_stop()`, because ovos-audio no longer has a current service. An `ERROR` still calls `ocp_error()`. `ocp_error()` clears the track, so the `ocp_stop()` that ovos-audio calls at the end of the track sends no more messages. It does not pass on an end, a stop or an error of a track that a newer load replaced. It passes no other event to ovos-audio. After its own `stop()`, ovos-audio does the bookkeeping itself. `next()` and `previous()` log an error and do nothing.
 
 ---
 [← Playback events](events.md) · [Home](index.md) · [Known limits →](limits.md)
