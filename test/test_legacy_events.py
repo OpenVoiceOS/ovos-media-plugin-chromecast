@@ -7,8 +7,6 @@ import unittest
 from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
-import pytest
-
 from ovos_plugin_manager.templates.media import PlaybackEvent
 from ovos_utils.fakebus import FakeBus
 from ovos_utils.ocp import MediaState, PlayerState
@@ -62,7 +60,6 @@ class TestLegacyEvents(unittest.TestCase):
             ("ovos.common_play.player.state", PlayerState.STOPPED),
             ("ovos.common_play.media.state", MediaState.END_OF_MEDIA)])
 
-    @pytest.mark.xfail(strict=True, reason="OpenVoiceOS/ovos-media-plugin-chromecast#92", raises=AssertionError)
     def test_device_error_runs_ocp_error_then_ends_track(self):
         self.start()
         self.device.new_media_status(status("IDLE", "ERROR"))
@@ -82,7 +79,6 @@ class TestLegacyEvents(unittest.TestCase):
             ("ovos.common_play.media.state", MediaState.LOADING_MEDIA),
             ("ovos.common_play.media.state", MediaState.INVALID_MEDIA)])
 
-    @pytest.mark.xfail(strict=True, reason="OpenVoiceOS/ovos-media-plugin-chromecast#92", raises=AssertionError)
     def test_failed_load_ends_track_with_callback(self):
         self.service.set_track_start_callback(self.calls.append)
         self.service.load_track("notaurl")
@@ -90,13 +86,11 @@ class TestLegacyEvents(unittest.TestCase):
         self.device.load_media_failed(None, 104)
         self.assertEqual(self.calls, [None])
 
-    @pytest.mark.xfail(strict=True, reason="OpenVoiceOS/ovos-media-plugin-chromecast#90", raises=AssertionError)
     def test_device_stop_calls_callback_with_none(self):
         self.start()
         self.device.new_media_status(status("IDLE", "CANCELLED"))
         self.assertEqual(self.calls, [NAME, None])
 
-    @pytest.mark.xfail(strict=True, reason="OpenVoiceOS/ovos-media-plugin-chromecast#90", raises=AssertionError)
     def test_device_stop_without_callback_runs_ocp_stop(self):
         self.start(callback=False)
         self.device.new_media_status(status("IDLE", "CANCELLED"))
@@ -105,7 +99,6 @@ class TestLegacyEvents(unittest.TestCase):
             ("ovos.common_play.player.state", PlayerState.STOPPED),
             ("ovos.common_play.media.state", MediaState.END_OF_MEDIA)])
 
-    @pytest.mark.xfail(strict=True, reason="OpenVoiceOS/ovos-media-plugin-chromecast#90", raises=AssertionError)
     def test_unanswered_host_stop_does_not_hide_next_device_stop(self):
         self.service.set_track_start_callback(self.calls.append)
         self.service.stop()  # nothing plays: the device sends no answer
