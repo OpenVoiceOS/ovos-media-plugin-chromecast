@@ -1,9 +1,9 @@
 # Legacy ovos-audio
 <!-- agent-hint
 covers: the mycroft.plugin.audioservice entry point, its config and how it reports playback to ovos-audio
-source: pyproject.toml, ovos_media_plugin_chromecast/audio.py:load_service, ovos_media_plugin_chromecast/audio.py:ChromecastAudioService
+source: pyproject.toml, ovos_media_plugin_chromecast/audio.py
 generated: no
-verify: grep -q '^ovos_chromecast = "ovos_media_plugin_chromecast.audio"' pyproject.toml && grep -q "in \['chromecast', 'ovos_chromecast'\]" ovos_media_plugin_chromecast/audio.py && grep -q "backends\[b\].get('active', True)" ovos_media_plugin_chromecast/audio.py && grep -q 'return self.chromecast.load_track(uri)' ovos_media_plugin_chromecast/audio.py && python3 -c "import json,re; [json.loads(b) for b in re.findall(r'\x60\x60\x60json\n(.*?)\x60\x60\x60', open('docs/legacy-audio.md').read(), re.S)]"
+verify: python3 docs/check_examples.py
 see: limits.md
 -->
 
@@ -14,6 +14,7 @@ This page tells you how to use the plugin with the legacy `ovos-audio` service i
 ```json
 {
   "Audio": {
+    "default-backend": "chromecast-living-room-tv",
     "backends": {
       "chromecast-living-room-tv": {"type": "ovos_chromecast", "identifier": "Living Room TV", "active": true}
     }
@@ -24,34 +25,47 @@ This page tells you how to use the plugin with the legacy `ovos-audio` service i
 ## Steps
 
 1. Install the plugin in the environment of `ovos-audio`.
-2. Add a backend entry with `"type": "ovos_chromecast"` (or `"chromecast"`) and the device name in `identifier`. `ovos-chromecast-autoconfigure` writes this entry for the default device.
-3. Restart ovos-audio.
+2. Add one entry under `Audio.backends` with `"type": "ovos_chromecast"` and the device name in `identifier`. `ovos-chromecast-autoconfigure` writes this entry for the default device.
+3. To make the device the default of `ovos-audio`, set `Audio.default-backend` to the entry name. The command does not set it.
+4. Restart `ovos-audio`.
+
+The [OVOS technical manual](https://openvoiceos.github.io/beta-technical-manual/media-plugins/) tells how `ovos-audio` and the classic OCP plugin select an entry.
 
 ## Reference
 
 | Item | Value |
 | :--- | :--- |
 | Entry-point group | `mycroft.plugin.audioservice` |
-| Entry-point name | `ovos_chromecast`, which points to the module `ovos_media_plugin_chromecast.audio` |
-| Loader | `load_service(base_config, bus)` makes one `ChromecastAudioService` for each matching entry in `backends` |
+| Entry-point name | `ovos_chromecast` |
+| Module | `ovos_media_plugin_chromecast.audio` |
 | Accepted `type` values | `chromecast`, `ovos_chromecast` |
 | `active` default | `true` |
 | Keys | `identifier` (required) |
 
-When no entry matches, `load_service` logs `No Chromecast backends have been configured` and returns no service.
+`load_service` makes one `ChromecastAudioService` for each active entry of an accepted type. When no entry matches, it logs `No Chromecast backends have been configured`. An entry with no `identifier` makes `load_service` fail, so no entry loads.
 
-`ChromecastAudioService` wraps a `ChromecastOCPAudioService` and binds its own reporter. `load_track(uri)` runs the `AudioBackend` load and then loads the URI into the wrapped backend. `play()` casts the URI of the wrapped backend. It turns four events into legacy calls:
+## Events to legacy calls
 
-| Event | Legacy call |
-| :--- | :--- |
-| `TRACK_START` | `_track_start_callback(name)` |
-| `END_OF_MEDIA` | `_track_start_callback(None)`, or `ocp_stop()` when no callback is set |
-| `STOPPED` after the `stop()` of the host | no call |
-| `STOPPED` from the device side (the Cast app or another controller) | `_track_start_callback(None)`, or `ocp_stop()` when no callback is set |
-| `ERROR` after the `stop()` of the host | `ocp_error()` |
-| `ERROR` | `ocp_error()`, then `_track_start_callback(None)`, or `ocp_stop()` when no callback is set |
+`ChromecastAudioService` wraps the audio backend and turns its events into legacy calls.
 
-The service records each `stop()` of the host, and clears the record at the next `load_track()` or `play()`. While the record is set, no event calls `_track_start_callback(None)` or `ocp_stop()`, because ovos-audio no longer has a current service. An `ERROR` still calls `ocp_error()`. `ocp_error()` clears the track, so the `ocp_stop()` that ovos-audio calls at the end of the track sends no more messages. It does not pass on an end, a stop or an error of a track that a newer load replaced. It passes no other event to ovos-audio. After its own `stop()`, ovos-audio does the bookkeeping itself. `next()` and `previous()` log an error and do nothing.
+| Event | No `stop()` from `ovos-audio` | After a `stop()` from `ovos-audio` |
+| :--- | :--- | :--- |
+| `TRACK_START` | `_track_start_callback(name)` | a late start is dropped ([Playback events](events.md)) |
+| `END_OF_MEDIA` | `_track_start_callback(None)` | no call |
+| `STOPPED` | `_track_start_callback(None)` | no call |
+| `ERROR` | `ocp_error()`, then `_track_start_callback(None)` | `ocp_error()` |
+| `PAUSED` | no call | no call |
+| `RESUMED` | no call | no call |
+
+With no callback set, the service calls `ocp_stop()` in place of `_track_start_callback(None)`. The `name` value is the device name. The `stop()` record ends at the next `load_track()` or `play()`. The service drops an end, a stop or an error of a track that a later load replaced.
+
+So a stop in the Cast app ends the track in `ovos-audio`. A pause or a resume in the Cast app does not reach `ovos-audio`.
+
+## Playlists and commands
+
+The service casts only the first track of a list ([#84](https://github.com/OpenVoiceOS/ovos-media-plugin-chromecast/issues/84)). `next()` and `previous()` log an error and do nothing. `play()` ignores `repeat`.
+
+`stop()` returns no value. So `ovos-audio` does not publish its stopped state after a stop, and sends no `mycroft.stop.handled` message. See [Known limits](limits.md).
 
 ---
 [← Playback events](events.md) · [Home](index.md) · [Known limits →](limits.md)

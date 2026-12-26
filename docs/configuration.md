@@ -1,17 +1,17 @@
 # Configuration
 <!-- agent-hint
-covers: every config key that the chromecast plugin reads, with its default and the line that reads it, and what ovos-chromecast-autoconfigure writes
-source: ovos_media_plugin_chromecast/media.py:ChromecastBaseService.__init__, ovos_media_plugin_chromecast/autoconfigure.py:main
+covers: the entry points, every config key that the plugin reads, and what ovos-chromecast-autoconfigure writes
+source: pyproject.toml, ovos_media_plugin_chromecast/media.py, ovos_media_plugin_chromecast/autoconfigure.py
 generated: no
-verify: f=ovos_media_plugin_chromecast/autoconfigure.py; grep -q "self.identifier = self.config\['identifier'\]" ovos_media_plugin_chromecast/media.py && grep -q 'raise ValueError("Chromecast identifier not set!")' ovos_media_plugin_chromecast/media.py && grep -q 'normd = d.lower().replace(" ", "-").strip()' $f && grep -q '"aliases": \[d.replace("-", " ")\]' $f && python3 -c "import json,re; [json.loads(b) for b in re.findall(r'\x60\x60\x60json\n(.*?)\x60\x60\x60', open('docs/configuration.md').read(), re.S)]"
+verify: python3 docs/check_examples.py
 see: events.md
 -->
 
-This page lists every key that the plugin reads from its config entry, and shows the config that `ovos-chromecast-autoconfigure` writes.
+This page lists the entry points and the config keys of the plugin, and shows what `ovos-chromecast-autoconfigure` writes.
 
 ## Example
 
-For a device that announces the name `Living Room TV`, `ovos-chromecast-autoconfigure` writes these entries:
+For one device that announces the name `Living Room TV`, the command writes these entries:
 
 ```json
 {
@@ -45,17 +45,20 @@ For a device that announces the name `Living Room TV`, `ovos-chromecast-autoconf
 }
 ```
 
-To make this device the first choice, add `"preferred_audio_services": ["chromecast-living-room-tv"]` or `"preferred_video_services": ["chromecast-living-room-tv"]` to the `media` block. ovos-media matches the name of a backend (the entry key) or one of its `aliases`, so `"Living Room TV"` works too.
-
 ## Steps
 
-1. Run `ovos-chromecast-autoconfigure`. It writes `~/.config/mycroft/mycroft.conf`.
-2. When it finds more than one device, the command asks for a default. It writes an `audio_players` and a `video_players` entry for each device, and an `Audio.backends` entry only for the default device.
-3. Restart ovos-media. It reads the `*_players` entries once at start-up.
+1. Run `ovos-chromecast-autoconfigure`. It writes the user config, by default `~/.config/mycroft/mycroft.conf`.
+2. Only the default device gets an `Audio.backends` entry. With more than one device, the command asks for the number of the default one.
+3. Keep one entry under `media`. Delete the others, or set `"active": false` on each one. [Known limits](limits.md) gives the reason.
+4. To use ovos-media, set the top-level key `enable_old_audioservice` to `false`. Then `ovos-audio` does not start its legacy audio service.
+5. To make the device the first choice, add `preferred_audio_services` or `preferred_video_services` to the `media` block.
+6. Restart ovos-media. It reads the `*_players` entries at start-up.
 
-The entry key is `chromecast-` plus the device name in lower case, with spaces changed to `-`. The alias is the device name with `-` changed to spaces.
+Each run of the command writes all the entries again, with `"active": true`. Do step 3 again after each run.
 
-The backends are remote backends. ovos-media never loads a remote backend by itself, so the `*_players` entry is necessary. The ovos-media [Configuration reference](https://github.com/OpenVoiceOS/ovos-media/blob/dev/docs/configuration.md) describes the `media` block in full.
+The entry key is `chromecast-` plus the device name in lower case, with spaces changed to `-`. The alias is the device name with `-` changed to spaces. A preferred list can name the key or the alias.
+
+The backends are remote backends. ovos-media does not load a remote backend without a `*_players` entry. The ovos-media [Configuration reference](https://github.com/OpenVoiceOS/ovos-media/blob/dev/docs/configuration.md) describes the `media` block.
 
 ## Reference
 
@@ -65,16 +68,16 @@ The backends are remote backends. ovos-media never loads a remote backend by its
 | :--- | :--- | :--- |
 | `opm.media.audio` | `ovos-media-audio-plugin-chromecast` | `ovos_media_plugin_chromecast.media:ChromecastOCPAudioService` |
 | `opm.media.video` | `ovos-media-video-plugin-chromecast` | `ovos_media_plugin_chromecast.media:ChromecastOCPVideoService` |
-| `mycroft.plugin.audioservice` | `ovos_chromecast` | module `ovos_media_plugin_chromecast.audio`, see [Legacy ovos-audio](legacy-audio.md) |
-| console script | `ovos-chromecast-autoconfigure` | `ovos_media_plugin_chromecast.autoconfigure:main` |
+| `mycroft.plugin.audioservice` | `ovos_chromecast` | `ovos_media_plugin_chromecast.audio` |
+| `console_scripts` | `ovos-chromecast-autoconfigure` | `ovos_media_plugin_chromecast.autoconfigure:main` |
 
 ### Plugin keys
 
-| Key | Default | Effect | Read at |
-| :--- | :--- | :--- | :--- |
-| `identifier` | none (required) | The friendly name of the Chromecast. With no `identifier`, the constructor raises `ValueError("Chromecast identifier not set!")` and the backend does not load. | `ChromecastBaseService.__init__`: `self.config['identifier']` |
+| Key | Default | Effect |
+| :--- | :--- | :--- |
+| `identifier` | none (required) | The friendly name of the Chromecast. With no `identifier`, the constructor raises `ValueError("Chromecast identifier not set!")`, and the backend does not load. |
 
-The plugin reads no other key. Volume ducking calls `volume_down()` and `volume_up()` of `pychromecast`, with their default step.
+The plugin reads no other key. It has no volume key. ovos-media reads `module`, `aliases` and `active` from the same entry.
 
 ---
 [← System requirements](requirements.md) · [Home](index.md) · [Playback events →](events.md)
