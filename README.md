@@ -25,7 +25,7 @@ Install the plugin in the Python environment that runs ovos-media or ovos-audio,
 
 Keep only one `media` entry for this plugin. With more than one Chromecast backend in one process, only one backend gets the device events ([#58](https://github.com/OpenVoiceOS/ovos-media-plugin-chromecast/issues/58)). A second backend can also fail to load (see [Known limits](docs/limits.md)).
 
-This is the smallest audio config. `Living Room TV` is the name that the Chromecast announces.
+This audio config loads one Chromecast and makes it the first choice. `Living Room TV` is the name that the Chromecast announces. The `preferred_audio_services` key is optional. Without it, ovos-media puts a local audio backend before the Chromecast.
 
 ```json
 {

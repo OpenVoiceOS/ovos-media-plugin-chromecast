@@ -181,6 +181,59 @@ check("pages in index.md",
       set(re.findall(r"\]\(([a-z0-9-]+\.md)\)", read(DOCS / "index.md"))),
       {p.name for p in DOCS.glob("*.md")} - {"index.md"})
 
+# pairs, not only sets: ccast.py names the event of each callback in a comment
+callbacks = {n.targets[0].attr: n.value.attr for n in ast.walk(media)
+             if isinstance(n, ast.Assign)
+             and ast.unparse(n.targets[0]).startswith("MediaStatusListener.")}
+of_event = {event: callbacks[name] for name, event in re.findall(
+    r"(\w+_callback) = None  # (\w+)", read(PKG / "ccast.py"))}
+table = rows(DOCS / "events.md", "Event")
+check("event and handler (events.md)",
+      {ticks(r[0])[0]: ticks(r[2])[0] for r in table}, of_event)
+reasons = {n.test.values[1].comparators[0].value: callbacks[n.body[0].test.attr]
+           for n in ast.walk(ccast)
+           if isinstance(n, ast.If) and "status.idle_reason ==" in ast.unparse(n.test)}
+check("idle_reason and handler (events.md)",
+      {ticks(r[1])[2]: ticks(r[2])[0] for r in table if "idle_reason" in r[1]}, reasons)
+
+
+# legacy calls of each event, with no stop() and after a stop()
+def calls(nodes):
+    return [f"{c.func.attr}({', '.join('None' if isinstance(a, ast.Constant) else 'name' for a in c.args)})"
+            for n in nodes for c in ast.walk(n)
+            if isinstance(c, ast.Call)
+            and ast.unparse(c.func) in ("self.ocp_error", "self._track_start_callback")]
+
+
+body = next(f.body for f in ast.walk(audio)
+            if isinstance(f, ast.FunctionDef) and f.name == "_on_chromecast_event")
+branches = {ast.unparse(s.test): s for s in body if isinstance(s, ast.If)}
+start = calls(branches["event == PlaybackEvent.TRACK_START"].body)
+error = calls(branches["event == PlaybackEvent.ERROR"].body)
+end = calls(body[body.index(branches["self._host_stopped"]) + 1:])
+ending = next(s for test, s in branches.items() if test.startswith("event not in"))
+want = {event: [[], []] for event in events}
+want["TRACK_START"] = [start, []]
+want |= {e.attr: [end, []] for e in ending.test.comparators[0].elts}
+want["ERROR"] = [error + end, error]
+check("legacy calls (legacy-audio.md)",
+      {ticks(r[0])[0]: [ticks(r[1]), ticks(r[2])]
+       for r in rows(DOCS / "legacy-audio.md", "Event")}, want)
+
+# defaults
+active = [json.dumps(n.args[1].value) for n in ast.walk(audio)
+          if isinstance(n, ast.Call) and len(n.args) == 2
+          and ast.unparse(n.args[0]) == "'active'"]
+check("active default (legacy-audio.md)", legacy["`active` default"], active)
+required = {c.left.value for n in ast.walk(media)
+            if isinstance(n, ast.If) and isinstance(n.body[0], ast.Raise)
+            for c in ast.walk(n.test)
+            if isinstance(c, ast.Compare) and isinstance(c.ops[0], ast.NotIn)}
+for page in (ROOT / "README.md", DOCS / "configuration.md"):
+    check(f"required keys ({page.name})",
+          {ticks(r[0])[0] for r in rows(page, "Key") if r[1] == "none (required)"} - {"module"},
+          required)
+
 for failure in failures:
     print(f"DIFFERENCE: {failure}")
 print(f"differences: {len(failures)}")
