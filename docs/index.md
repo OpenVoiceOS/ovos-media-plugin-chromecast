@@ -3,7 +3,7 @@
 covers: the reading order of the docs and one line for each page
 source: docs/
 generated: no
-verify: diff <(ls docs/*.md | grep -v index.md | xargs -n1 basename | sort) <(grep -o '([a-z0-9-]*\.md)' docs/index.md | tr -d '()' | sort -u)
+verify: python3 docs/check_examples.py
 see: ../README.md
 -->
 
@@ -18,17 +18,17 @@ uv pip install --prerelease=allow ovos-media-plugin-chromecast
 ovos-chromecast-autoconfigure
 ```
 
-The command finds the Chromecast devices on the local network and writes an `audio_players` and a `video_players` entry for each one. Restart ovos-media after it.
+The command writes an `audio_players` and a `video_players` entry for each Chromecast that it finds. Keep one of them, then restart ovos-media. [Configuration](configuration.md) gives the steps.
 
 ## Pages
 
 | Page | What you get there |
 | :--- | :--- |
 | [System requirements](requirements.md) | The device, the network, the URI schemes and what the tests cover |
-| [Configuration](configuration.md) | Every key that the plugin reads, with its default and the line that reads it |
+| [Configuration](configuration.md) | The entry points, the config keys and the autoconfigure command |
 | [Playback events](events.md) | Which `PlaybackEvent` the plugin reports, and the device status behind each one |
-| [Legacy ovos-audio](legacy-audio.md) | The `mycroft.plugin.audioservice` entry point and its config |
-| [Known limits](limits.md) | Limits, with links to the open issues |
+| [Legacy ovos-audio](legacy-audio.md) | The `mycroft.plugin.audioservice` entry point, its config and its behaviour |
+| [Known limits](limits.md) | What does not work, with links to the issues |
 
 ## Related pages in ovos-media
 

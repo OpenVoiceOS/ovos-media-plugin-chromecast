@@ -1,26 +1,31 @@
 # ovos-media-plugin-chromecast
 <!-- agent-hint
 covers: what the plugin does, install, the smallest working config, links into docs/
-source: pyproject.toml, ovos_media_plugin_chromecast/media.py
+source: pyproject.toml, ovos_media_plugin_chromecast/media.py, ovos_media_plugin_chromecast/autoconfigure.py
 generated: no
-verify: grep -q '^ovos-media-audio-plugin-chromecast = ' pyproject.toml && grep -q '^ovos-chromecast-autoconfigure = ' pyproject.toml && grep -q '"module": "ovos-media-audio-plugin-chromecast"' README.md && grep -q "self.identifier = self.config\['identifier'\]" ovos_media_plugin_chromecast/media.py && python3 -c "import json,re; [json.loads(b) for b in re.findall(r'\x60\x60\x60json\n(.*?)\x60\x60\x60', open('README.md').read(), re.S)]"
+verify: python3 docs/check_examples.py
 see: docs/index.md
 -->
 
-This plugin casts audio and video URLs to a Chromecast device with `pychromecast`. The Chromecast fetches and plays the stream, not the plugin. [ovos-media](https://github.com/OpenVoiceOS/ovos-media) loads it as a remote audio backend and a remote video backend. The legacy `ovos-audio` service loads it as an audio service.
+This plugin casts `http` and `https` media URLs to a Chromecast with `pychromecast`. The Chromecast fetches and plays the stream. [ovos-media](https://github.com/OpenVoiceOS/ovos-media) loads the plugin as a remote audio backend or a remote video backend. The legacy [ovos-audio](https://github.com/OpenVoiceOS/ovos-audio) service loads it as an audio service.
 
 ## Install
 
 ```bash
 uv pip install --prerelease=allow ovos-media-plugin-chromecast
-ovos-chromecast-autoconfigure
 ```
 
-Real playback needs a Chromecast that is on and on the same local network. See [System requirements](docs/requirements.md).
+The stable release on PyPI needs `ovos-plugin-manager` below 3.0. The code that these pages describe is in the prereleases, so the command allows them.
 
-## Smallest config
+Install the plugin in the Python environment that runs ovos-media or ovos-audio, then restart that service. The Chromecast must be on, on the same local network. See [System requirements](docs/requirements.md).
 
-`ovos-chromecast-autoconfigure` writes entries like this one to `~/.config/mycroft/mycroft.conf`. `Living Room TV` is the name that the Chromecast announces.
+## Configuration
+
+`ovos-chromecast-autoconfigure` finds the devices and writes their entries to your `mycroft.conf`. It writes an audio entry and a video entry for each device.
+
+Keep only one `media` entry for this plugin. With more than one Chromecast backend in one process, only one backend gets the device events ([#58](https://github.com/OpenVoiceOS/ovos-media-plugin-chromecast/issues/58)). A second backend can also fail to load (see [Known limits](docs/limits.md)).
+
+This is the smallest audio config. `Living Room TV` is the name that the Chromecast announces.
 
 ```json
 {
@@ -36,7 +41,14 @@ Real playback needs a Chromecast that is on and on the same local network. See [
 }
 ```
 
-The backend is remote, so ovos-media loads it only from an `audio_players` or `video_players` entry. The name in `preferred_audio_services` is the key of that entry.
+For video, use `video_players`, `preferred_video_services` and the module `ovos-media-video-plugin-chromecast`.
+
+| Key | Default | Effect |
+| :--- | :--- | :--- |
+| `module` | none (required) | The entry-point name of the backend. ovos-media reads it. |
+| `identifier` | none (required) | The friendly name of the Chromecast. |
+
+ovos-media loads a remote backend only from an entry. The name in `preferred_audio_services` is the key of that entry or one of its aliases.
 
 ## Documentation
 
@@ -44,10 +56,11 @@ The backend is remote, so ovos-media loads it only from an `audio_players` or `v
 | :--- | :--- |
 | [Index](docs/index.md) | The reading order of all pages |
 | [System requirements](docs/requirements.md) | The device, the network and what the tests cover |
-| [Configuration](docs/configuration.md) | Every key that the plugin reads, with its default |
+| [Configuration](docs/configuration.md) | The entry points, the config keys and the autoconfigure command |
 | [Playback events](docs/events.md) | Which `PlaybackEvent` the plugin reports, and when |
-| [Legacy ovos-audio](docs/legacy-audio.md) | The `mycroft.plugin.audioservice` entry point |
-| [Known limits](docs/limits.md) | Limits, with links to the open issues |
+| [Legacy ovos-audio](docs/legacy-audio.md) | The config and behaviour with `ovos-audio` |
+| [Known limits](docs/limits.md) | What does not work, with links to the issues |
+| [OVOS technical manual: media plugins](https://openvoiceos.github.io/beta-technical-manual/media-plugins/) | This plugin next to the other playback backends |
 
 ## License
 
