@@ -1,112 +1,67 @@
 # ovos-media-plugin-chromecast
+<!-- agent-hint
+covers: what the plugin does, install, the smallest working config, links into docs/
+source: pyproject.toml, ovos_media_plugin_chromecast/media.py, ovos_media_plugin_chromecast/autoconfigure.py
+generated: no
+verify: python3 docs/check_examples.py
+see: docs/index.md
+-->
 
-chromecast plugin for [ovos-audio](https://github.com/OpenVoiceOS/ovos-audio) and [ovos-media](https://github.com/OpenVoiceOS/ovos-media)
+This plugin casts `http` and `https` media URLs to a Chromecast with `pychromecast`. The Chromecast fetches and plays the stream. [ovos-media](https://github.com/OpenVoiceOS/ovos-media) loads the plugin as a remote audio backend or a remote video backend. The legacy [ovos-audio](https://github.com/OpenVoiceOS/ovos-audio) service loads it as an audio service.
 
 ## Install
 
-`pip install ovos-media-plugin-chromecast`
+```bash
+uv pip install --prerelease=allow ovos-media-plugin-chromecast
+```
 
-## MPRIS
+The stable release on PyPI needs `ovos-plugin-manager` below 3.0. The code that these pages describe is in the prereleases, so the command allows them.
 
-This plugin only allows you to initiate playback in a chromecast, if you want to control your chromecasts when playback is initiated externally, you can install [cast_control](https://github.com/alexdelorenzo/cast_control) on your system to provide a MPRIS interface
-
-![imagem](https://github.com/OpenVoiceOS/ovos-media-plugin-chromecast/assets/33701864/b1c7de47-750c-478a-9ebe-15d4076eb71c)
-
-ovos-media will then be able to seamlessly integrate with your chromecast at all times
+Install the plugin in the Python environment that runs ovos-media or ovos-audio, then restart that service. The Chromecast must be on, on the same local network. See [System requirements](docs/requirements.md).
 
 ## Configuration
 
-The easiest way is to use the provided `ovos-chromecast-autoconfigure` command
+`ovos-chromecast-autoconfigure` finds the devices and writes their entries to your `mycroft.conf`. It writes an audio entry and a video entry for each device.
 
-```bash
-$ ovos-chromecast-autoconfigure
-This script will auto configure chromecast devices under your mycroft.conf
-Make sure your devices are turned on and connected to the same Wifi as you, otherwise discovery will fail
+Keep only one `media` entry for this plugin. With more than one Chromecast backend in one process, only one backend gets the device events ([#58](https://github.com/OpenVoiceOS/ovos-media-plugin-chromecast/issues/58)). A second backend can also fail to load (see [Known limits](docs/limits.md)).
 
-Scanning...
-    - Found Chromecast: Bedroom TV - 192.168.1.17:8009
+This audio config loads one Chromecast and makes it the first choice. `Living Room TV` is the name that the Chromecast announces. The `preferred_audio_services` key is optional. Without it, ovos-media puts a local audio backend before the Chromecast.
 
-Found devices: ['Bedroom TV']
-
-mycroft.conf updated!
-
-# Legacy Audio Service:
-{'backends': {'chromecast-bedroom-tv': {'active': True,
-                                        'identifier': 'Bedroom TV',
-                                        'type': 'ovos_chromecast'}}}
-
-# ovos-media Service:
-{'audio_players': {'chromecast-bedroom-tv': {'active': True,
-                                             'aliases': ['Bedroom TV'],
-                                             'identifier': 'Bedroom TV',
-                                             'module': 'ovos-media-audio-plugin-chromecast'}}},
- 'video_players': {'chromecast-bedroom-tv': {'active': True,
-                                             'aliases': ['Bedroom TV'],
-                                             'identifier': 'Bedroom TV',
-                                             'module': 'ovos-media-video-plugin-chromecast'}}}
-```
-
-### ovos-audio
-
-```javascript
+```json
 {
-  "Audio": {
-    "backends": {
-      "my_chromecast": {
-        "type": "ovos_chromecast",
-        "identifier": "device_name_in_chromecast",
-        "active": true
+  "media": {
+    "preferred_audio_services": ["chromecast-living-room-tv"],
+    "audio_players": {
+      "chromecast-living-room-tv": {
+        "module": "ovos-media-audio-plugin-chromecast",
+        "identifier": "Living Room TV"
       }
     }
   }
 }
 ```
 
+For video, use `video_players`, `preferred_video_services` and the module `ovos-media-video-plugin-chromecast`.
 
-### ovos-media
+| Key | Default | Effect |
+| :--- | :--- | :--- |
+| `module` | none (required) | The entry-point name of the backend. ovos-media reads it. |
+| `identifier` | none (required) | The friendly name of the Chromecast. |
 
-> **WARNING**: `ovos-media' has not yet been released, WIP
+ovos-media loads a remote backend only from an entry. The name in `preferred_audio_services` is the key of that entry or one of its aliases.
 
-```javascript
-{
- "media": {
+## Documentation
 
-    // PlaybackType.AUDIO handlers
-    "audio_players": {
-        // chromecast player uses a headless chromecast instance to handle uris
-        "kitchen_chromecast": {
-            // the plugin name
-            "module": "ovos-media-audio-plugin-chromecast",
-            
-            // this needs to be the name of the chromecast device!
-            "identifier": "Kitchen Chromecast",
+| Page | What you get there |
+| :--- | :--- |
+| [Index](docs/index.md) | The reading order of all pages |
+| [System requirements](docs/requirements.md) | The device, the network and what the tests cover |
+| [Configuration](docs/configuration.md) | The entry points, the config keys and the autoconfigure command |
+| [Playback events](docs/events.md) | Which `PlaybackEvent` the plugin reports, and when |
+| [Legacy ovos-audio](docs/legacy-audio.md) | The config and behaviour with `ovos-audio` |
+| [Known limits](docs/limits.md) | What does not work, with links to the issues |
+| [OVOS technical manual: media plugins](https://openvoiceos.github.io/beta-technical-manual/media-plugins/) | This plugin next to the other playback backends |
 
-            // users may request specific handlers in the utterance
-            // using these aliases
-             "aliases": ["kitchen chromecast", "kitchen"],
+## License
 
-            // deactivate a plugin by setting to false
-            "active": true
-        }
-    },
-
-    // PlaybackType.VIDEO handlers
-    "video_players": {
-        // chromecast player uses a headless chromecast instance to handle uris
-        "living_room_chromecast": {
-            // the plugin name
-            "module": "ovos-media-video-plugin-chromecast",
-
-            // this needs to be the name of the chromecast device!
-            "identifier": "Living Room Chromecast",
-            
-            // users may request specific handlers in the utterance
-            // using these aliases
-             "aliases": ["Living Room Chromecast", "Living Room"],
-
-            // deactivate a plugin by setting to false
-            "active": true
-        }
-    }
-}
-```
+Apache-2.0. See [LICENSE](LICENSE).
