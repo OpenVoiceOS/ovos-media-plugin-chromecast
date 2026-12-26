@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.0.5a2](https://github.com/OpenVoiceOS/ovos-media-plugin-chromecast/tree/1.0.5a2) (2026-12-26)
+
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-media-plugin-chromecast/compare/1.0.5a1...1.0.5a2)
+
+**Merged pull requests:**
+
+- docs: rewrite the README and add a docs folder [\#98](https://github.com/OpenVoiceOS/ovos-media-plugin-chromecast/pull/98) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [1.0.5a1](https://github.com/OpenVoiceOS/ovos-media-plugin-chromecast/tree/1.0.5a1) (2026-12-23)
 
 [Full Changelog](https://github.com/OpenVoiceOS/ovos-media-plugin-chromecast/compare/1.0.4a1...1.0.5a1)
