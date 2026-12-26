@@ -234,6 +234,12 @@ for page in (ROOT / "README.md", DOCS / "configuration.md"):
           {ticks(r[0])[0] for r in rows(page, "Key") if r[1] == "none (required)"} - {"module"},
           required)
 
+check("legacy entry-point group", legacy["Entry-point group"],
+      [g for g, e in project["entry-points"].items() if e == legacy_points])
+cell = {r[0]: r[1] for r in rows(DOCS / "legacy-audio.md", "Item")}["Keys"]
+check("required keys (legacy-audio.md)", cell,
+      ", ".join(f"`{key}` (required)" for key in sorted(required)))
+
 for failure in failures:
     print(f"DIFFERENCE: {failure}")
 print(f"differences: {len(failures)}")
